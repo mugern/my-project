@@ -45,6 +45,7 @@ public sealed class PostgresStorageTests
             vehicleId = vehicle.Id;
             var request = PurchaseRequest.Create(vehicle.Id, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow);
             request.Confirm(vehicle);
+            db.PurchaseRequests.Add(request);
             await db.SaveChangesAsync();
         }
 
