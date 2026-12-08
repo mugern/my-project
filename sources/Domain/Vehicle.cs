@@ -3,6 +3,13 @@ namespace Domain;
 /// <summary>Автомобиль, выставленный на продажу.</summary>
 public sealed class Vehicle
 {
+    private Vehicle()
+    {
+        this.Vin = string.Empty;
+        this.Brand = string.Empty;
+        this.Model = string.Empty;
+    }
+
     private Vehicle(
         string vin,
         string brand,
@@ -27,19 +34,19 @@ public sealed class Vehicle
     public int Version { get; private set; }
 
     /// <summary>Получает идентификационный номер автомобиля.</summary>
-    public string Vin { get; }
+    public string Vin { get; private set; }
 
     /// <summary>Получает марку автомобиля.</summary>
-    public string Brand { get; }
+    public string Brand { get; private set; }
 
     /// <summary>Получает модель автомобиля.</summary>
-    public string Model { get; }
+    public string Model { get; private set; }
 
     /// <summary>Получает год выпуска.</summary>
-    public int Year { get; }
+    public int Year { get; private set; }
 
     /// <summary>Получает пробег в километрах.</summary>
-    public int Mileage { get; }
+    public int Mileage { get; private set; }
 
     /// <summary>Получает цену в копейках.</summary>
     public long PriceKopecks { get; private set; }

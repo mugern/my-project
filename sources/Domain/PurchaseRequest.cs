@@ -3,6 +3,12 @@ namespace Domain;
 /// <summary>Заявка покупателя на конкретный автомобиль.</summary>
 public sealed class PurchaseRequest
 {
+    private PurchaseRequest()
+    {
+        this.CustomerName = string.Empty;
+        this.CustomerPhone = string.Empty;
+    }
+
     private PurchaseRequest(int vehicleId, string customerName, string customerPhone, DateTimeOffset createdAtUtc)
     {
         this.VehicleId = vehicleId;
@@ -19,16 +25,16 @@ public sealed class PurchaseRequest
     public int Version { get; private set; }
 
     /// <summary>Получает идентификатор автомобиля.</summary>
-    public int VehicleId { get; }
+    public int VehicleId { get; private set; }
 
     /// <summary>Получает имя покупателя.</summary>
-    public string CustomerName { get; }
+    public string CustomerName { get; private set; }
 
     /// <summary>Получает телефон покупателя.</summary>
-    public string CustomerPhone { get; }
+    public string CustomerPhone { get; private set; }
 
     /// <summary>Получает время создания заявки в UTC.</summary>
-    public DateTimeOffset CreatedAtUtc { get; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
 
     /// <summary>Получает текущий статус заявки.</summary>
     public RequestStatus Status { get; private set; }
