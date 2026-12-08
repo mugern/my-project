@@ -20,6 +20,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
     {
         modelBuilder.Entity<Vehicle>(entity =>
         {
+            entity.ToTable(table => table.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0"));
             entity.HasKey(vehicle => vehicle.Id);
             entity.HasIndex(vehicle => vehicle.Vin).IsUnique();
             entity.Property(vehicle => vehicle.Vin).HasMaxLength(17).IsRequired();
@@ -32,6 +33,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
 
         modelBuilder.Entity<PurchaseRequest>(entity =>
         {
+            entity.ToTable(table => table.HasCheckConstraint("CK_PurchaseRequests_AgreedPriceKopecks_Positive", "\"AgreedPriceKopecks\" IS NULL OR \"AgreedPriceKopecks\" > 0"));
             entity.HasKey(request => request.Id);
             entity.Property(request => request.CreatedAtUtc).IsRequired();
             entity.Property(request => request.AgreedPriceKopecks);
@@ -49,6 +51,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
 
         modelBuilder.Entity<Sale>(entity =>
         {
+            entity.ToTable(table => table.HasCheckConstraint("CK_Sales_AmountKopecks_Positive", "\"AmountKopecks\" > 0"));
             entity.HasKey(sale => sale.Id);
             entity.HasIndex(sale => sale.VehicleId).IsUnique();
             entity.HasIndex(sale => sale.PurchaseRequestId).IsUnique();

@@ -63,7 +63,10 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("\"Status\" = 'Confirmed'");
 
-                    b.ToTable("PurchaseRequests");
+                    b.ToTable("PurchaseRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseRequests_AgreedPriceKopecks_Positive", "\"AgreedPriceKopecks\" IS NULL OR \"AgreedPriceKopecks\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Sale", b =>
@@ -99,7 +102,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("VehicleId")
                         .IsUnique();
 
-                    b.ToTable("Sales");
+                    b.ToTable("Sales", t =>
+                        {
+                            t.HasCheckConstraint("CK_Sales_AmountKopecks_Positive", "\"AmountKopecks\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Vehicle", b =>
@@ -148,7 +154,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Vin")
                         .IsUnique();
 
-                    b.ToTable("Vehicles");
+                    b.ToTable("Vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.PurchaseRequest", b =>

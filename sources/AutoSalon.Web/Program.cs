@@ -1,4 +1,5 @@
 
+using Application.Abstractions;
 using Infrastructure;
 using Domain;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,6 +18,8 @@ public class Program
         // Add services to the container.
 
         builder.Services.AddControllersWithViews();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IClock, SystemClock>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")
