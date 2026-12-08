@@ -34,9 +34,12 @@ public sealed class PostgresStorageTests
     }
 
     [Test]
-    public async Task PostgreSqlMigration_EnforcesVinForeignKeyAndConfirmedRequestIndex()
+    public async Task PostgreSqlMigration_EnforcesStorageConstraintsAndUniqueIndexes()
     {
         int vehicleId;
+        int requestId;
+        int secondVehicleId;
+        int secondRequestId;
         await using (var db = new AutoSalonDbContext(this.options!))
         {
             var vehicle = CreateVehicle("WVWZZZ1JZXW000001");
@@ -47,6 +50,7 @@ public sealed class PostgresStorageTests
             request.Confirm(vehicle);
             db.PurchaseRequests.Add(request);
             await db.SaveChangesAsync();
+            requestId = request.Id;
         }
 
         await using (var db = new AutoSalonDbContext(this.options!))
@@ -77,6 +81,38 @@ public sealed class PostgresStorageTests
                 VALUES (0, 'WVWZZZ1JZXW000002', 'Тест', 'Нулевая цена', 2024, 0, 0, 'Available')
                 """));
             Assert.That(error!.SqlState, Is.EqualTo(PostgresErrorCodes.CheckViolation));
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var vehicle = await db.Vehicles.SingleAsync(item => item.Id == vehicleId);
+            var request = await db.PurchaseRequests.SingleAsync(item => item.Id == requestId);
+            request.CompleteSale(vehicle);
+            db.Sales.Add(Sale.Create(vehicle.Id, request, DateTimeOffset.UtcNow, "manager-1"));
+
+            var secondVehicle = CreateVehicle("WVWZZZ1JZXW000002");
+            db.Vehicles.Add(secondVehicle);
+            await db.SaveChangesAsync();
+            secondVehicleId = secondVehicle.Id;
+            var secondRequest = PurchaseRequest.Create(secondVehicle.Id, "Вторая проверка", "+7 000 000-00-02", DateTimeOffset.UtcNow);
+            db.PurchaseRequests.Add(secondRequest);
+            await db.SaveChangesAsync();
+            secondRequestId = secondRequest.Id;
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var duplicateVehicleSale = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "Sales" ("VehicleId", "PurchaseRequestId", "AmountKopecks", "SoldAtUtc", "ManagerId")
+                VALUES ({vehicleId}, {secondRequestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-2')
+                """));
+            Assert.That(duplicateVehicleSale!.SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
+
+            var duplicateRequestSale = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "Sales" ("VehicleId", "PurchaseRequestId", "AmountKopecks", "SoldAtUtc", "ManagerId")
+                VALUES ({secondVehicleId}, {requestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-2')
+                """));
+            Assert.That(duplicateRequestSale!.SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
         }
     }
 
