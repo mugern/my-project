@@ -1,0 +1,6 @@
+@AutoSalon.Web_HostAddress = http://localhost:5126
+
+GET {{AutoSalon.Web_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
