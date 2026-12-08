@@ -18,6 +18,7 @@ public class Program
         // Add services to the container.
 
         builder.Services.AddControllersWithViews();
+        builder.Services.AddRazorPages();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock, SystemClock>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -55,15 +56,21 @@ public class Program
             {
                 await db.Database.EnsureCreatedAsync();
             }
-            if (!await db.Vehicles.AnyAsync())
+            if (app.Environment.IsDevelopment())
             {
                 var year = DateTime.UtcNow.Year;
-                db.Vehicles.AddRange(
-                    Vehicle.Create("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 2_190_000_00, year),
-                    Vehicle.Create("WBA8E9G50GNU00002", "BMW", "3 серии", year - 3, 38_500, 3_490_000_00, year),
-                    Vehicle.Create("XW8ZZZ61ZHG000003", "Toyota", "Camry", year - 1, 12_800, 4_150_000_00, year),
-                    Vehicle.Create("Z94CB41AAGR000004", "Kia", "Rio", year - 4, 56_000, 1_590_000_00, year),
-                    Vehicle.Create("SALWA2BN8HA000005", "Land Rover", "Range Rover Evoque", year - 2, 31_000, 5_890_000_00, year));
+                var demoCars = new[]
+                {
+                    Vehicle.Create("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 180_000_000, year),
+                    Vehicle.Create("WVWZZZ1JZXW000002", "Volkswagen", "Passat", year - 1, 18_000, 230_000_000, year)
+                };
+                foreach (var car in demoCars)
+                {
+                    if (!await db.Vehicles.AnyAsync(vehicle => vehicle.Vin == car.Vin))
+                    {
+                        db.Vehicles.Add(car);
+                    }
+                }
                 await db.SaveChangesAsync();
             }
         }
@@ -86,6 +93,7 @@ public class Program
 
 
         app.MapControllers();
+        app.MapRazorPages();
         app.MapControllerRoute(name: "default", pattern: "{controller=Catalog}/{action=Index}/{id?}");
 
         app.Run();
