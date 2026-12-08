@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f4" />
+    <title>@ViewData["Title"] — AVENUE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" asp-controller="Catalog" asp-action="Index" aria-label="AVENUE — главная"><span class="brand-mark">A</span><span>AVENUE<span class="brand-sub">AUTO GALLERY</span></span></a>
+        <nav class="main-nav"><a asp-controller="Catalog" asp-action="Index">Автомобили</a><a href="/#about">О галерее</a><a href="/#contacts">Контакты</a></nav>
+        <div class="top-actions"><span class="availability"><i></i> Работаем сегодня</span><a class="phone" href="tel:+74951234567">+7 495 123-45-67</a><a class="manager-link" href="/manager/login" aria-label="Кабинет менеджера">↗</a></div>
+        <button class="menu-toggle" aria-label="Открыть меню" onclick="document.body.classList.toggle('menu-open')">☰</button>
+    </header>
+    <main>@RenderBody()</main>
+    <footer class="footer" id="contacts"><div class="footer-brand"><a class="brand" asp-controller="Catalog" asp-action="Index"><span class="brand-mark">A</span><span>AVENUE<span class="brand-sub">AUTO GALLERY</span></span></a><p>Автомобили, которые становятся частью вашей истории.</p></div><div><span class="footer-label">Связаться</span><a href="tel:+74951234567">+7 495 123-45-67</a><a href="mailto:hello@avenue-auto.ru">hello@avenue-auto.ru</a></div><div><span class="footer-label">Адрес</span><p>Москва, 1-й Красногвардейский проезд, 21</p><p>Ежедневно, 10:00–21:00</p></div><div class="copyright">© @DateTime.UtcNow.Year AVENUE AUTO GALLERY <span>Подбор и продажа автомобилей</span></div></footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
