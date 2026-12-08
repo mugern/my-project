@@ -1,4 +1,7 @@
 
+using Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
 namespace AutoSalon.Web;
 
 public class Program
@@ -12,6 +15,12 @@ public class Program
         builder.Services.AddControllers();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
+        var connectionString = builder.Configuration.GetConnectionString("AutoSalon")
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings__AutoSalon");
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            builder.Services.AddDbContext<AutoSalonDbContext>(options => options.UseNpgsql(connectionString));
+        }
 
         var app = builder.Build();
 

@@ -13,6 +13,12 @@ public sealed class PurchaseRequest
     }
 
     /// <summary>Получает идентификатор автомобиля.</summary>
+    public int Id { get; private set; }
+
+    /// <summary>Получает номер версии для обнаружения конкурентных изменений.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Получает идентификатор автомобиля.</summary>
     public int VehicleId { get; }
 
     /// <summary>Получает имя покупателя.</summary>
@@ -64,6 +70,7 @@ public sealed class PurchaseRequest
         vehicle.Reserve();
         this.AgreedPriceKopecks = vehicle.PriceKopecks;
         this.Status = RequestStatus.Confirmed;
+        this.Version++;
     }
 
     /// <summary>Отменяет новую заявку или подтверждённую бронь.</summary>
@@ -81,6 +88,7 @@ public sealed class PurchaseRequest
         }
 
         this.Status = RequestStatus.Cancelled;
+        this.Version++;
     }
 
     /// <summary>Завершает подтверждённую заявку продажей.</summary>
@@ -94,5 +102,6 @@ public sealed class PurchaseRequest
 
         vehicle.MarkSold();
         this.Status = RequestStatus.Completed;
+        this.Version++;
     }
 }

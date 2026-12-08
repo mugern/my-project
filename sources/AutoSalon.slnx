@@ -5,4 +5,5 @@
   </Folder>
   <Project Path="AutoSalon.Web/AutoSalon.Web.csproj" />
   <Project Path="Domain/Domain.csproj" />
+  <Project Path="Infrastructure/Infrastructure.csproj" />
 </Solution>

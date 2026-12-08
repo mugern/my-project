@@ -21,6 +21,12 @@ public sealed class Vehicle
     }
 
     /// <summary>Получает идентификационный номер автомобиля.</summary>
+    public int Id { get; private set; }
+
+    /// <summary>Получает номер версии для обнаружения конкурентных изменений.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Получает идентификационный номер автомобиля.</summary>
     public string Vin { get; }
 
     /// <summary>Получает марку автомобиля.</summary>
@@ -107,6 +113,7 @@ public sealed class Vehicle
         }
 
         this.Status = VehicleStatus.Reserved;
+        this.Version++;
     }
 
     /// <summary>Возвращает зарезервированный автомобиль в каталог.</summary>
@@ -118,6 +125,7 @@ public sealed class Vehicle
         }
 
         this.Status = VehicleStatus.Available;
+        this.Version++;
     }
 
     /// <summary>Помечает зарезервированный автомобиль проданным.</summary>
@@ -129,5 +137,6 @@ public sealed class Vehicle
         }
 
         this.Status = VehicleStatus.Sold;
+        this.Version++;
     }
 }
