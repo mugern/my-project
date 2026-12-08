@@ -1,0 +1,84 @@
+using Domain;
+using Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Integration.Tests;
+
+[NonParallelizable]
+public sealed class PostgresStorageTests
+{
+    private DbContextOptions<AutoSalonDbContext>? options;
+
+    [OneTimeSetUp]
+    public async Task ApplyMigrations()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgresTest");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            Assert.Ignore("PostgreSQL integration tests run in the CI job with PostgreSQL 18.");
+        }
+
+        this.options = new DbContextOptionsBuilder<AutoSalonDbContext>()
+            .UseNpgsql(connectionString)
+            .Options;
+        await using var db = new AutoSalonDbContext(this.options);
+        await db.Database.MigrateAsync();
+    }
+
+    [SetUp]
+    public async Task ResetDatabase()
+    {
+        await using var db = new AutoSalonDbContext(this.options!);
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Sales\", \"PurchaseRequests\", \"Vehicles\" RESTART IDENTITY CASCADE");
+    }
+
+    [Test]
+    public async Task PostgreSqlMigration_EnforcesVinForeignKeyAndConfirmedRequestIndex()
+    {
+        int vehicleId;
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var vehicle = CreateVehicle("WVWZZZ1JZXW000001");
+            db.Vehicles.Add(vehicle);
+            await db.SaveChangesAsync();
+            vehicleId = vehicle.Id;
+            var request = PurchaseRequest.Create(vehicle.Id, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow);
+            request.Confirm(vehicle);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            db.Vehicles.Add(CreateVehicle("WVWZZZ1JZXW000001"));
+            Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            db.PurchaseRequests.Add(PurchaseRequest.Create(999, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow));
+            Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var error = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "PurchaseRequests" ("Version", "VehicleId", "CustomerName", "CustomerPhone", "CreatedAtUtc", "Status", "AgreedPriceKopecks")
+                VALUES (0, {vehicleId}, 'Вторая заявка', '+7 000 000-00-01', {DateTimeOffset.UtcNow}, 'Confirmed', 180000000)
+                """));
+            Assert.That(error!.SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
+        }
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var error = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "Vehicles" ("Version", "Vin", "Brand", "Model", "Year", "Mileage", "PriceKopecks", "Status")
+                VALUES (0, 'WVWZZZ1JZXW000002', 'Тест', 'Нулевая цена', 2024, 0, 0, 'Available')
+                """));
+            Assert.That(error!.SqlState, Is.EqualTo(PostgresErrorCodes.CheckViolation));
+        }
+    }
+
+    private static Vehicle CreateVehicle(string vin) =>
+        Vehicle.Create(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
+}

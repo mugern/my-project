@@ -12,6 +12,22 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: autosalon
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: autosalon_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U autosalon -d autosalon_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ConnectionStrings__PostgresTest: Host=localhost;Port=5432;Database=autosalon_ci;Username=autosalon;Password=ci-only-password
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,6 +42,15 @@ jobs:
 
       - name: Build
         run: dotnet build sources/AutoSalon.slnx --no-restore --configuration Release
+
+      - name: Restore EF Core tools
+        run: dotnet tool restore
+
+      - name: Apply PostgreSQL migrations
+        run: dotnet tool run dotnet-ef database update --project sources/Infrastructure --startup-project sources/AutoSalon.Web --connection "$ConnectionStrings__PostgresTest"
+
+      - name: Reapply PostgreSQL migrations
+        run: dotnet tool run dotnet-ef database update --project sources/Infrastructure --startup-project sources/AutoSalon.Web --connection "$ConnectionStrings__PostgresTest"
 
       - name: Test
         run: dotnet test sources/AutoSalon.slnx --no-build --configuration Release --logger "console;verbosity=normal"
