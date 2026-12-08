@@ -1,0 +1,3 @@
+@model RequestFormModel
+@{ ViewData["Title"] = "Заявка отправлена"; }
+<section class="success-page"><span class="success-mark">✓</span><span class="eyebrow"><span class="eyebrow-line"></span> ЗАЯВКА ПРИНЯТА · № @Model.RequestId.ToString("0000")</span><h1>Спасибо.<br /><em>Мы на связи.</em></h1><p>Менеджер AVENUE свяжется с вами по указанному номеру по поводу автомобиля <strong>@Model.VehicleName</strong>.</p><a class="button button-dark" asp-action="Index">Вернуться в каталог <span>↗</span></a></section>
