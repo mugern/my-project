@@ -59,6 +59,83 @@ def draw_diagram(name: str, title: str, boxes: list[tuple[int, int, int, int, st
     return path
 
 
+def draw_postgres_erd() -> Path:
+    """Draw database tables in a PostgreSQL/pgAdmin-style schema view."""
+    im = Image.new("RGB", (2400, 1300), "#F4F7F5")
+    d = ImageDraw.Draw(im)
+    d.text((70, 38), "ER-модель PostgreSQL", font=font(48, True), fill=f"#{NAVY}")
+    regular, bold = font(27), font(30, True)
+    small = font(22)
+    header_h, row_h, table_w = 72, 58, 660
+    tables = {
+        "Vehicles": (70, 205, [
+            ("Id", "integer", "PK"), ("Version", "integer", ""),
+            ("Vin", "varchar(17)", "UQ"), ("Brand", "varchar(80)", ""),
+            ("Model", "varchar(120)", ""), ("Year", "integer", ""),
+            ("Mileage", "integer", ""), ("PriceKopecks", "bigint", ""),
+            ("Status", "varchar(20)", ""),
+        ]),
+        "PurchaseRequests": (870, 205, [
+            ("Id", "integer", "PK"), ("VehicleId", "integer", "FK"),
+            ("Version", "integer", ""), ("CustomerName", "varchar(160)", ""),
+            ("CustomerPhone", "varchar(40)", ""), ("CreatedAtUtc", "timestamptz", ""),
+            ("Status", "varchar(20)", ""), ("AgreedPriceKopecks", "bigint NULL", ""),
+        ]),
+        "Sales": (1670, 205, [
+            ("Id", "integer", "PK"), ("VehicleId", "integer", "FK UQ"),
+            ("PurchaseRequestId", "integer", "FK UQ"), ("AmountKopecks", "bigint", ""),
+            ("SoldAtUtc", "timestamptz", ""), ("ManagerId", "varchar(450)", ""),
+        ]),
+    }
+    bounds = {}
+    for name, (x, y, fields) in tables.items():
+        h = header_h + row_h * len(fields)
+        bounds[name] = (x, y, x + table_w, y + h)
+        d.rounded_rectangle(bounds[name], radius=10, fill="white", outline="#9AA9A1", width=3)
+        d.rounded_rectangle((x, y, x + table_w, y + header_h), radius=10, fill=f"#{NAVY}")
+        d.rectangle((x, y + header_h - 12, x + table_w, y + header_h), fill=f"#{NAVY}")
+        d.text((x + 22, y + 15), f"public.{name}", font=bold, fill="white")
+        for i, (column, datatype, key) in enumerate(fields):
+            top = y + header_h + i * row_h
+            if i % 2 == 0:
+                d.rectangle((x + 2, top, x + table_w - 2, top + row_h), fill="#F0F4F1")
+            d.line((x, top, x + table_w, top), fill="#D6DED9", width=1)
+            d.text((x + 22, top + 12), column, font=regular, fill=f"#{TEXT}")
+            d.text((x + 345, top + 14), datatype, font=small, fill="#617168")
+            if key:
+                d.text((x + table_w - 100, top + 14), key, font=font(20, True), fill="#356B52")
+
+    # 1:N from Vehicles to requests, 1:1 from requests to sale.
+    # Route each connector from the referenced PK field to the FK row.
+    vx, vy, _, _ = bounds["Vehicles"]
+    px, py, _, _ = bounds["PurchaseRequests"]
+    sx, sy, _, _ = bounds["Sales"]
+    id_y = vy + header_h + row_h // 2
+    req_fk_y = py + header_h + row_h + row_h // 2
+    sale_vehicle_y = sy + header_h + row_h + row_h // 2
+    sale_request_y = sale_vehicle_y + row_h
+    green = "#376B52"
+    def connector(points, label, label_xy):
+        d.line(points, fill=green, width=5, joint="curve")
+        for x, y in (points[0], points[-1]):
+            d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=green)
+        d.rounded_rectangle((label_xy[0]-8,label_xy[1]-5,label_xy[0]+82,label_xy[1]+32),radius=8,fill="#F4F7F5")
+        d.text(label_xy, label, font=font(20, True), fill=green)
+    connector([(vx + table_w, id_y), (px, req_fk_y)], "1 : N", (760, 230))
+    connector([(px + table_w, py + header_h + row_h // 2), (sx, sale_request_y)], "1 : 1", (1555, 230))
+    # Unique VehicleId enforces one sale per vehicle; route below the tables.
+    bottom = max(b[3] for b in bounds.values()) + 85
+    connector([(vx + table_w // 2, bounds["Vehicles"][3]), (vx + table_w // 2, bottom),
+               (sx + table_w // 2, bottom), (sx + table_w // 2, bounds["Sales"][3])], "1 : 0..1", (1030, bottom + 12))
+    d.text((70, 1135), "PK — первичный ключ     FK — внешний ключ     UQ — уникальный индекс",
+           font=font(24), fill="#52645A")
+    d.text((70, 1180), "Связи: Vehicles → PurchaseRequests; PurchaseRequests → Sales; Vehicles → Sales.",
+           font=font(24), fill="#52645A")
+    path = IMAGES / "er-model.png"
+    im.save(path, dpi=(160, 160))
+    return path
+
+
 def create_diagrams() -> dict[str, Path]:
     IMAGES.mkdir(exist_ok=True)
     result: dict[str, Path] = {}
@@ -79,13 +156,7 @@ def create_diagrams() -> dict[str, Path]:
             (515, 710, 1100, 845, "UC-04/05. Отменить, продать"),
             (1330, 400, 1690, 590, "Менеджер"),
         ], [(380, 420, 515, 210), (380, 420, 515, 395), (1330, 465, 1100, 580), (1330, 485, 1100, 765)])
-    result["er"] = draw_diagram(
-        "er-model", "Сущности и связи базы данных", [
-            (90, 260, 450, 700, "VEHICLE\nId PK\nVin UNIQUE\nStatus, Version\nPriceKopecks"),
-            (620, 150, 1040, 480, "PURCHASE_REQUEST\nId PK\nVehicleId FK\nStatus, Version\nAgreedPrice"),
-            (620, 580, 1040, 940, "SALE\nId PK\nVehicleId FK UNIQUE\nPurchaseRequestId FK\nUNIQUE\nManagerUserId FK\nAmountKopecks"),
-            (1330, 640, 1700, 870, "ASP.NET IDENTITY\nManager\nUserId PK"),
-        ], [(450, 350, 620, 300), (450, 600, 620, 710), (1330, 755, 1040, 755)])
+    result["er"] = draw_postgres_erd()
     result["states"] = draw_diagram(
         "states", "Переходы автомобиля при работе с обращениями", [
             (100, 320, 420, 520, "Available\nВ наличии"),
