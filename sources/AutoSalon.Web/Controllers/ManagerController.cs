@@ -68,6 +68,17 @@ public sealed class ManagerController(
     [Authorize(Roles = "Manager"), HttpGet("vehicles")]
     public Task<IActionResult> Vehicles(CancellationToken cancellationToken) => this.Index(cancellationToken);
 
+    [Authorize(Roles = "Manager"), HttpGet("vehicles/{id:int}")]
+    public async Task<IActionResult> VehicleCard(int id, CancellationToken cancellationToken)
+    {
+        var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (vehicle is null) return NotFound();
+
+        var photos = photoStorage.GetPhotoUrls(id);
+        if (photos.Count == 0) photos = [$"/images/cars/{(id is >= 1 and <= 6 ? id : 1)}.jpg"];
+        return View("VehicleCard", new ManagerVehicleCardModel(vehicle, photos));
+    }
+
     [Authorize(Roles = "Manager"), HttpGet("requests")]
     public Task<IActionResult> Requests(CancellationToken cancellationToken) => this.Index(cancellationToken);
 

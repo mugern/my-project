@@ -79,4 +79,5 @@ public sealed class ManagerDashboardModel
 
 public sealed record ManagerRequestRow(int Id, int VehicleId, string VehicleName, string CustomerName, string CustomerPhone, DateTimeOffset CreatedAtUtc, RequestStatus Status, long? AgreedPriceKopecks);
 public sealed record ManagerRequestDetailsModel(ManagerRequestRow Request, Vehicle Vehicle, IReadOnlyList<string> PhotoUrls);
+public sealed record ManagerVehicleCardModel(Vehicle Vehicle, IReadOnlyList<string> PhotoUrls);
 public sealed record ManagerSaleRow(int Id, string VehicleName, string CustomerName, long AmountKopecks, DateTimeOffset SoldAtUtc);

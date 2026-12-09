@@ -1,0 +1,21 @@
+@model ManagerVehicleCardModel
+@{
+    var car = Model.Vehicle;
+    ViewData["Title"] = $"Карточка автомобиля — {car.Brand} {car.Model}";
+    string rub(long kopecks) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("ru-RU"), "{0:N0} ₽", kopecks / 100m);
+    string status = car.Status switch { VehicleStatus.Available => "В наличии", VehicleStatus.Reserved => "Забронирован", _ => "Продан" };
+}
+<section class="manager-shell manager-vehicle-page">
+    <div class="manager-header"><div><span class="eyebrow"><span class="eyebrow-line"></span> КАРТОЧКА АВТОМОБИЛЯ · AV / @car.Id.ToString("00")</span><h1>@car.Brand <em>@car.Model</em></h1></div><a class="back-link" asp-action="Index">← К списку автомобилей</a></div>
+    <div class="manager-vehicle-card-layout">
+        <section class="manager-vehicle-gallery-card">
+            <div class="manager-vehicle-gallery">@foreach (var photo in Model.PhotoUrls) { <a href="@photo" target="_blank" rel="noopener"><img src="@photo" alt="@car.Brand @car.Model" loading="lazy" /></a> }</div>
+            <span class="manager-gallery-caption">ФОТОГРАФИИ · @Model.PhotoUrls.Count</span>
+        </section>
+        <section class="manager-vehicle-data-card">
+            <div class="manager-vehicle-price-row"><span class="status-pill">@status</span><strong>@rub(car.PriceKopecks)</strong></div>
+            <dl class="manager-vehicle-specs"><div><dt>Год выпуска</dt><dd>@car.Year</dd></div><div><dt>Пробег</dt><dd>@car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) км</dd></div><div><dt>VIN</dt><dd>@car.Vin</dd></div><div><dt>Код в каталоге</dt><dd>AV / @car.Id.ToString("00")</dd></div></dl>
+            <div class="manager-vehicle-actions"><a class="button button-dark" asp-action="EditVehicle" asp-route-id="@car.Id">Редактировать данные <span>↗</span></a><a class="back-link" href="/cars/@car.Id" target="_blank" rel="noopener">Открыть публичную карточку ↗</a></div>
+        </section>
+    </div>
+</section>
