@@ -5,11 +5,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Application.Sales;
 
 namespace AutoSalon.Web.Controllers;
 
 [Route("manager")]
-public sealed class ManagerController(AutoSalonDbContext db, SignInManager<IdentityUser> signInManager) : Controller
+public sealed class ManagerController(
+    AutoSalonDbContext db,
+    SignInManager<IdentityUser> signInManager,
+    IPurchaseSaleCompletionService saleCompletion) : Controller
 {
     [AllowAnonymous, HttpGet("login")]
     public IActionResult Login(string? returnUrl = null) => View(new ManagerLoginModel());
@@ -63,6 +67,18 @@ public sealed class ManagerController(AutoSalonDbContext db, SignInManager<Ident
 
     [Authorize(Roles = "Manager"), HttpGet("requests")]
     public Task<IActionResult> Requests(CancellationToken cancellationToken) => this.Index(cancellationToken);
+
+    [Authorize(Roles = "Manager"), HttpGet("sales")]
+    public async Task<IActionResult> Sales(CancellationToken cancellationToken)
+    {
+        var sales = await (from sale in db.Sales.AsNoTracking()
+                           join vehicle in db.Vehicles.AsNoTracking() on sale.VehicleId equals vehicle.Id
+                           join request in db.PurchaseRequests.AsNoTracking() on sale.PurchaseRequestId equals request.Id
+                           select new ManagerSaleRow(sale.Id, vehicle.Brand + " " + vehicle.Model,
+                               request.CustomerName, sale.AmountKopecks, sale.SoldAtUtc))
+            .ToListAsync(cancellationToken);
+        return View(sales.OrderByDescending(sale => sale.SoldAtUtc).ToArray());
+    }
 
     [Authorize(Roles = "Manager"), HttpGet("vehicles/new")]
     public IActionResult NewVehicle() => View(new NewVehicleModel());
@@ -181,23 +197,18 @@ public sealed class ManagerController(AutoSalonDbContext db, SignInManager<Ident
     [Authorize(Roles = "Manager"), HttpPost("requests/{id:int}/sell"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Sell(int id, CancellationToken cancellationToken)
     {
-        var request = await db.PurchaseRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (request is null) return NotFound();
-        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == request.VehicleId, cancellationToken);
-        if (vehicle is null) return NotFound();
-        try
+        var result = await saleCompletion.CompleteAsync(id, User.Identity?.Name ?? "manager", cancellationToken);
+        switch (result.Status)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            request.CompleteSale(vehicle);
-            db.Sales.Add(Sale.Create(vehicle.Id, request, DateTimeOffset.UtcNow, User.Identity?.Name ?? "manager"));
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            TempData["ManagerNotice"] = "Продажа оформлена и добавлена в журнал.";
+            case PurchaseSaleCompletionStatus.RequestNotFound:
+                return NotFound();
+            case PurchaseSaleCompletionStatus.Completed:
+                TempData["ManagerNotice"] = "Продажа оформлена и добавлена в журнал.";
+                break;
+            default:
+                TempData["ManagerNotice"] = "Продажу не удалось оформить: заявка изменена или машина уже продана.";
+                break;
         }
-        catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException or DbUpdateConcurrencyException)
-        {
-            TempData["ManagerNotice"] = "Продажу не удалось оформить. Проверьте статус заявки и автомобиля.";
-        }
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Sales));
     }
 }

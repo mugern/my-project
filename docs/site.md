@@ -16,9 +16,11 @@
 | `/manager/vehicles` | Защищённое управление остатком автомобилей |
 | `/manager/vehicles/new` | Добавление автомобиля в каталог |
 | `/manager/vehicles/{id}/edit` | Изменение описания автомобиля |
+| `/manager/sales` | Журнал завершённых продаж |
 | `/api/manager/vehicles` | Защищённое управление остатком для роли Manager |
 | `/api/manager/requests/{id}/confirm` | Подтверждение заявки и резервирование автомобиля |
 | `/api/manager/requests/{id}/cancel` | Отмена новой заявки или подтверждённой брони |
+| `/api/manager/requests/{id}/sell` | Оформление продажи по подтверждённой заявке |
 
 ## Сценарий покупателя
 
