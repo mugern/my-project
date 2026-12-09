@@ -308,6 +308,9 @@ main{min-width:0;overflow:hidden}
   .customer-meta>div{align-items:flex-start;flex-direction:column;gap:4px}
   .customer-meta dd{text-align:left}
 }
+.remember-me{display:flex;align-items:center;gap:10px;margin:6px 0 19px;color:#526057;font-size:13px;line-height:1.4;cursor:pointer}
+.remember-me input{width:18px;height:18px;margin:0;accent-color:#82974e;flex:0 0 auto}
+@media(min-width:2200px){.remember-me{font-size:clamp(15px,.7vw,28px);gap:clamp(10px,.6vw,24px);margin:clamp(8px,.5vw,20px) 0 clamp(16px,1vw,40px)}.remember-me input{width:clamp(20px,1vw,40px);height:clamp(20px,1vw,40px)}}
 
 /* Keep decorative labels readable at normal zoom */
 .visual-label{top:9%;right:4%;padding:8px 10px;background:rgba(23,32,31,.82);font-size:11px;line-height:1.55;letter-spacing:.12em;color:#fff;border-radius:2px}

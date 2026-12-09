@@ -13,6 +13,9 @@ public sealed class ManagerLoginModel
     [DataType(DataType.Password)]
     [Display(Name = "Пароль")]
     public string Password { get; set; } = string.Empty;
+
+    [Display(Name = "Запомнить меня на этом устройстве")]
+    public bool RememberMe { get; set; }
 }
 
 public sealed class NewVehicleModel
