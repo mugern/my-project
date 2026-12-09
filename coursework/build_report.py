@@ -105,8 +105,9 @@ def draw_postgres_erd() -> Path:
             if key:
                 d.text((x + table_w - 100, top + 14), key, font=font(20, True), fill="#356B52")
 
-    # 1:N from Vehicles to requests, 1:1 from requests to sale.
-    # Route each connector from the referenced PK field to the FK row.
+    # Cardinalities follow the configured foreign keys and unique indexes:
+    # Vehicle 1 -> 0..N requests; Vehicle 1 -> 0..1 sales;
+    # PurchaseRequest 1 -> 0..1 sale.
     vx, vy, _, _ = bounds["Vehicles"]
     px, py, _, _ = bounds["PurchaseRequests"]
     sx, sy, _, _ = bounds["Sales"]
@@ -115,21 +116,46 @@ def draw_postgres_erd() -> Path:
     sale_vehicle_y = sy + header_h + row_h + row_h // 2
     sale_request_y = sale_vehicle_y + row_h
     green = "#376B52"
-    def connector(points, label, label_xy):
+    def relationship(points, source_cardinality, target_cardinality, source_label_xy, target_label_xy):
         d.line(points, fill=green, width=5, joint="curve")
-        for x, y in (points[0], points[-1]):
-            d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=green)
-        d.rounded_rectangle((label_xy[0]-8,label_xy[1]-5,label_xy[0]+82,label_xy[1]+32),radius=8,fill="#F4F7F5")
-        d.text(label_xy, label, font=font(20, True), fill=green)
-    connector([(vx + table_w, id_y), (px, req_fk_y)], "1 : N", (760, 230))
-    connector([(px + table_w, py + header_h + row_h // 2), (sx, sale_request_y)], "1 : 1", (1555, 230))
-    # Unique VehicleId enforces one sale per vehicle; route below the tables.
-    bottom = max(b[3] for b in bounds.values()) + 85
-    connector([(vx + table_w // 2, bounds["Vehicles"][3]), (vx + table_w // 2, bottom),
-               (sx + table_w // 2, bottom), (sx + table_w // 2, bounds["Sales"][3])], "1 : 0..1", (1030, bottom + 12))
+        # Crow's Foot end marker: | = exactly one, O| = zero or one, O< = zero or many.
+        def marker(point, toward_line, cardinality):
+            ux, uy = toward_line
+            length = max(hypot(ux, uy), 1)
+            ux, uy = ux / length, uy / length
+            px_, py_ = -uy, ux
+            if cardinality == "1":
+                cx, cy = point[0] + ux * 9, point[1] + uy * 9
+                d.line((cx - px_*13, cy - py_*13, cx + px_*13, cy + py_*13), fill=green, width=5)
+            elif cardinality == "0..1":
+                cx, cy = point[0] + ux * 13, point[1] + uy * 13
+                d.ellipse((cx-7, cy-7, cx+7, cy+7), outline=green, width=4)
+                bx, by = point[0] + ux * 31, point[1] + uy * 31
+                d.line((bx - px_*13, by - py_*13, bx + px_*13, by + py_*13), fill=green, width=5)
+            else:  # 0..N
+                jx, jy = point[0] + ux * 18, point[1] + uy * 18
+                d.line((point[0]+ux*3, point[1]+uy*3, jx+px_*13, jy+py_*13), fill=green, width=4)
+                d.line((point[0]+ux*3, point[1]+uy*3, jx-px_*13, jy-py_*13), fill=green, width=4)
+                d.line((point[0]+ux*3, point[1]+uy*3, jx+ux*15, jy+uy*15), fill=green, width=4)
+                cx, cy = point[0] + ux * 43, point[1] + uy * 43
+                d.ellipse((cx-7, cy-7, cx+7, cy+7), outline=green, width=4)
+        marker(points[0], (points[1][0]-points[0][0], points[1][1]-points[0][1]), source_cardinality)
+        marker(points[-1], (points[-2][0]-points[-1][0], points[-2][1]-points[-1][1]), target_cardinality)
+        for label, (lx, ly) in ((source_cardinality, source_label_xy), (target_cardinality, target_label_xy)):
+            tw = d.textbbox((0, 0), label, font=font(20, True))[2]
+            d.rounded_rectangle((lx-5, ly-3, lx+tw+5, ly+27), radius=6, fill="#F4F7F5")
+            d.text((lx, ly), label, font=font(20, True), fill=green)
+
+    relationship([(vx + table_w, id_y), (px, req_fk_y)], "1", "0..N", (742, 268), (808, 342))
+    relationship([(px + table_w, py + header_h + row_h // 2), (sx, sale_request_y)], "1", "0..1", (1540, 268), (1590, 405))
+    # Unique Sales.VehicleId gives at most one sale for each vehicle.
+    bottom = max(b[3] for b in bounds.values()) + 90
+    relationship([(vx + table_w // 2, bounds["Vehicles"][3]), (vx + table_w // 2, bottom),
+                  (sx + table_w // 2, bottom), (sx + table_w // 2, bounds["Sales"][3])],
+                 "1", "0..1", (365, bottom + 12), (1980, bottom + 12))
     d.text((70, 1135), "PK — первичный ключ     FK — внешний ключ     UQ — уникальный индекс",
            font=font(24), fill="#52645A")
-    d.text((70, 1180), "Связи: Vehicles → PurchaseRequests; PurchaseRequests → Sales; Vehicles → Sales.",
+    d.text((70, 1180), "Кратность: Vehicle 1 — 0..N PurchaseRequests; PurchaseRequest 1 — 0..1 Sale; Vehicle 1 — 0..1 Sale.",
            font=font(24), fill="#52645A")
     path = IMAGES / "er-model.png"
     im.save(path, dpi=(160, 160))
