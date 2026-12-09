@@ -2,15 +2,22 @@
 
 Веб-система для публикации автомобилей, приёма заявок покупателей, бронирования и учёта продаж. Интерфейс разработан на Razor Pages и ASP.NET Core MVC, серверная часть — на C#. Данные хранятся в SQLite при локальном запуске; PostgreSQL подключается строкой окружения.
 
-## Запуск локально
+## Первый запуск на чистой машине
 
-Требуется .NET SDK 10. Из корня репозитория выполните:
+Нужны Git и .NET 10 SDK. SQLite включена в приложение, поэтому отдельную СУБД устанавливать для локального запуска не требуется.
 
 ```powershell
+git clone https://github.com/mugern/my-project.git
+cd my-project
+dotnet --list-sdks
+dotnet restore sources/AutoSalon.slnx
+dotnet build sources/AutoSalon.slnx -c Release --no-restore
 dotnet run --project sources/AutoSalon.Web
 ```
 
-Сайт открывается по адресу `http://localhost:5128`. При первом старте приложение создаёт локальную базу `autosalon.db` и добавляет демонстрационные автомобили.
+Приложение создаёт файл `autosalon.db` в текущем рабочем каталоге, таблицы Identity и две демонстрационные машины при первом запуске в среде Development. Откройте `http://localhost:5128`; интерактивная документация API доступна по `http://localhost:5128/swagger`, JSON OpenAPI — по `/openapi/v1.json`.
+
+## Локальная учётная запись менеджера
 
 Кабинет менеджера доступен по адресу `/manager/login`. Учётная запись создаётся только в Development из локальных User Secrets или переменных окружения. Чтобы настроить её без добавления пароля в репозиторий, выполните:
 
@@ -55,9 +62,12 @@ dotnet run --project sources/AutoSalon.Web
 - `sources/tests` — доменные и интеграционные тесты;
 - `docs` и `coursework` — проектные материалы и отчёты курсовой работы.
 
-Проверка локально:
+## Проверка
 
 ```powershell
-dotnet build sources/AutoSalon.slnx -c Release
-dotnet test sources/AutoSalon.slnx -c Release
+dotnet restore sources/AutoSalon.slnx
+dotnet build sources/AutoSalon.slnx -c Release --no-restore
+dotnet test sources/AutoSalon.slnx -c Release --no-build --logger "console;verbosity=normal"
 ```
+
+Тест с категорией `SQLite HTTP` поднимает тестовый экземпляр сайта на временной SQLite-базе и проходит сценарий покупателя и менеджера. Проверки категории `PostgreSQL` используют PostgreSQL 18 в GitHub Actions. Локально они пропускаются, если переменная `ConnectionStrings__PostgresTest` не задана.
