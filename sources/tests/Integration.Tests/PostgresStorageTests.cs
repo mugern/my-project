@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Integration.Tests;
 
-[NonParallelizable]
+[NonParallelizable, Category("PostgreSQL")]
 public sealed class PostgresStorageTests
 {
     private DbContextOptions<AutoSalonDbContext>? options;
