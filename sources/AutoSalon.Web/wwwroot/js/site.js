@@ -50,4 +50,49 @@
                 : "Введите имя буквами; можно использовать пробел и дефис.");
         });
     });
+
+    document.querySelectorAll("[data-photo-carousel]").forEach((carousel) => {
+        const track = carousel.querySelector(".carousel-track");
+        const slides = [...carousel.querySelectorAll(".carousel-slide")];
+        const thumbnails = [...carousel.parentElement.querySelectorAll("[data-carousel-thumb]")];
+        const currentLabel = carousel.querySelector("[data-carousel-current]");
+        if (!track || slides.length < 2) return;
+
+        let current = 0;
+        const show = (next) => {
+            current = (next + slides.length) % slides.length;
+            track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
+            slides.forEach((slide, index) => {
+                const active = index === current;
+                slide.classList.toggle("is-active", active);
+                slide.setAttribute("aria-hidden", String(!active));
+            });
+            thumbnails.forEach((thumbnail, index) => {
+                const active = index === current;
+                thumbnail.classList.toggle("is-active", active);
+                thumbnail.setAttribute("aria-pressed", String(active));
+            });
+            if (currentLabel) currentLabel.textContent = String(current + 1).padStart(2, "0");
+        };
+
+        carousel.querySelector("[data-carousel-prev]")?.addEventListener("click", () => show(current - 1));
+        carousel.querySelector("[data-carousel-next]")?.addEventListener("click", () => show(current + 1));
+        thumbnails.forEach((thumbnail) => thumbnail.addEventListener("click", () => show(Number(thumbnail.dataset.carouselThumb))));
+        carousel.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowLeft") { event.preventDefault(); show(current - 1); }
+            if (event.key === "ArrowRight") { event.preventDefault(); show(current + 1); }
+        });
+
+        const window = carousel.querySelector(".carousel-window");
+        let pointerStart = null;
+        window?.addEventListener("pointerdown", (event) => { pointerStart = event.clientX; });
+        window?.addEventListener("pointerup", (event) => {
+            if (pointerStart === null) return;
+            const distance = event.clientX - pointerStart;
+            pointerStart = null;
+            if (Math.abs(distance) > 45) show(current + (distance < 0 ? 1 : -1));
+        });
+        window?.addEventListener("pointercancel", () => { pointerStart = null; });
+        show(0);
+    });
 })();
