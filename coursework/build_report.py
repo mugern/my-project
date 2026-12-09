@@ -60,103 +60,105 @@ def draw_diagram(name: str, title: str, boxes: list[tuple[int, int, int, int, st
 
 
 def draw_postgres_erd() -> Path:
-    """Draw database tables in a PostgreSQL/pgAdmin-style schema view."""
-    im = Image.new("RGB", (2400, 1300), "#F4F7F5")
+    """Draw a monochrome Crow's Foot schema close to a relational-model editor."""
+    im = Image.new("RGB", (1900, 1500), "white")
     d = ImageDraw.Draw(im)
-    d.text((70, 38), "ER-модель PostgreSQL", font=font(48, True), fill=f"#{NAVY}")
-    regular, bold = font(27), font(30, True)
-    small = font(22)
-    header_h, row_h, table_w = 72, 58, 660
+    regular, bold, tiny = font(27), font(26, True), font(20, True)
+    header_h, row_h, table_w = 54, 46, 560
+    key_w, col_w = 74, 300
+    border, header, line = "#333333", "#CCCCCC", "#777777"
     tables = {
-        "Vehicles": (70, 205, [
+        "Vehicles": (90, 365, [
             ("Id", "integer", "PK"), ("Version", "integer", ""),
             ("Vin", "varchar(17)", "UQ"), ("Brand", "varchar(80)", ""),
             ("Model", "varchar(120)", ""), ("Year", "integer", ""),
             ("Mileage", "integer", ""), ("PriceKopecks", "bigint", ""),
             ("Status", "varchar(20)", ""),
         ]),
-        "PurchaseRequests": (870, 205, [
+        "PurchaseRequests": (1000, 120, [
             ("Id", "integer", "PK"), ("VehicleId", "integer", "FK"),
             ("Version", "integer", ""), ("CustomerName", "varchar(160)", ""),
             ("CustomerPhone", "varchar(40)", ""), ("CreatedAtUtc", "timestamptz", ""),
             ("Status", "varchar(20)", ""), ("AgreedPriceKopecks", "bigint NULL", ""),
         ]),
-        "Sales": (1670, 205, [
+        "Sales": (1000, 900, [
             ("Id", "integer", "PK"), ("VehicleId", "integer", "FK UQ"),
             ("PurchaseRequestId", "integer", "FK UQ"), ("AmountKopecks", "bigint", ""),
             ("SoldAtUtc", "timestamptz", ""), ("ManagerId", "varchar(450)", ""),
         ]),
     }
-    bounds = {}
+    bounds, field_y = {}, {}
     for name, (x, y, fields) in tables.items():
-        h = header_h + row_h * len(fields)
+        h = header_h + row_h * (len(fields) + 1)
         bounds[name] = (x, y, x + table_w, y + h)
-        d.rounded_rectangle(bounds[name], radius=10, fill="white", outline="#9AA9A1", width=3)
-        d.rounded_rectangle((x, y, x + table_w, y + header_h), radius=10, fill=f"#{NAVY}")
-        d.rectangle((x, y + header_h - 12, x + table_w, y + header_h), fill=f"#{NAVY}")
-        d.text((x + 22, y + 15), f"public.{name}", font=bold, fill="white")
+        d.rectangle(bounds[name], fill="white", outline=border, width=2)
+        d.rectangle((x, y, x + table_w, y + header_h), fill=header, outline=border, width=2)
+        title = name.upper()
+        tw = d.textbbox((0, 0), title, font=bold)[2]
+        d.text((x + (table_w-tw)/2, y + 12), title, font=bold, fill="#111111")
+        columns_y = y + header_h
+        d.rectangle((x, columns_y, x + table_w, columns_y + row_h), fill="#E7E7E7", outline=border, width=1)
+        d.text((x + 12, columns_y + 12), "KEY", font=tiny, fill="#222222")
+        d.text((x + key_w + 12, columns_y + 10), "COLUMN", font=tiny, fill="#222222")
+        d.text((x + key_w + col_w + 12, columns_y + 10), "TYPE", font=tiny, fill="#222222")
+        d.line((x+key_w, columns_y, x+key_w, bounds[name][3]), fill=border, width=1)
+        d.line((x+key_w+col_w, columns_y, x+key_w+col_w, bounds[name][3]), fill=border, width=1)
         for i, (column, datatype, key) in enumerate(fields):
-            top = y + header_h + i * row_h
-            if i % 2 == 0:
-                d.rectangle((x + 2, top, x + table_w - 2, top + row_h), fill="#F0F4F1")
-            d.line((x, top, x + table_w, top), fill="#D6DED9", width=1)
-            d.text((x + 22, top + 12), column, font=regular, fill=f"#{TEXT}")
-            d.text((x + 345, top + 14), datatype, font=small, fill="#617168")
+            top = columns_y + row_h * (i+1)
+            d.line((x, top, x+table_w, top), fill=line, width=1)
             if key:
-                d.text((x + table_w - 100, top + 14), key, font=font(20, True), fill="#356B52")
+                d.text((x+8, top+12), key, font=tiny, fill="#111111")
+            d.text((x+key_w+12, top+9), column, font=regular if not key else bold, fill="#111111")
+            if key:
+                text_width = d.textbbox((0, 0), column, font=bold)[2]
+                d.line((x+key_w+12, top+39, x+key_w+12+text_width, top+39), fill="#111111", width=1)
+            d.text((x+key_w+col_w+12, top+12), datatype, font=font(20), fill="#333333")
+            field_y[(name, column)] = top + row_h // 2
 
-    # Cardinalities follow the configured foreign keys and unique indexes:
-    # Vehicle 1 -> 0..N requests; Vehicle 1 -> 0..1 sales;
-    # PurchaseRequest 1 -> 0..1 sale.
-    vx, vy, _, _ = bounds["Vehicles"]
-    px, py, _, _ = bounds["PurchaseRequests"]
-    sx, sy, _, _ = bounds["Sales"]
-    id_y = vy + header_h + row_h // 2
-    req_fk_y = py + header_h + row_h + row_h // 2
-    sale_vehicle_y = sy + header_h + row_h + row_h // 2
-    sale_request_y = sale_vehicle_y + row_h
-    green = "#376B52"
-    def relationship(points, source_cardinality, target_cardinality, source_label_xy, target_label_xy):
-        d.line(points, fill=green, width=5, joint="curve")
-        # Crow's Foot end marker: | = exactly one, O| = zero or one, O< = zero or many.
-        def marker(point, toward_line, cardinality):
-            ux, uy = toward_line
-            length = max(hypot(ux, uy), 1)
-            ux, uy = ux / length, uy / length
-            px_, py_ = -uy, ux
-            if cardinality == "1":
-                cx, cy = point[0] + ux * 9, point[1] + uy * 9
-                d.line((cx - px_*13, cy - py_*13, cx + px_*13, cy + py_*13), fill=green, width=5)
-            elif cardinality == "0..1":
-                cx, cy = point[0] + ux * 13, point[1] + uy * 13
-                d.ellipse((cx-7, cy-7, cx+7, cy+7), outline=green, width=4)
-                bx, by = point[0] + ux * 31, point[1] + uy * 31
-                d.line((bx - px_*13, by - py_*13, bx + px_*13, by + py_*13), fill=green, width=5)
-            else:  # 0..N
-                jx, jy = point[0] + ux * 18, point[1] + uy * 18
-                d.line((point[0]+ux*3, point[1]+uy*3, jx+px_*13, jy+py_*13), fill=green, width=4)
-                d.line((point[0]+ux*3, point[1]+uy*3, jx-px_*13, jy-py_*13), fill=green, width=4)
-                d.line((point[0]+ux*3, point[1]+uy*3, jx+ux*15, jy+uy*15), fill=green, width=4)
-                cx, cy = point[0] + ux * 43, point[1] + uy * 43
-                d.ellipse((cx-7, cy-7, cx+7, cy+7), outline=green, width=4)
-        marker(points[0], (points[1][0]-points[0][0], points[1][1]-points[0][1]), source_cardinality)
-        marker(points[-1], (points[-2][0]-points[-1][0], points[-2][1]-points[-1][1]), target_cardinality)
-        for label, (lx, ly) in ((source_cardinality, source_label_xy), (target_cardinality, target_label_xy)):
-            tw = d.textbbox((0, 0), label, font=font(20, True))[2]
-            d.rounded_rectangle((lx-5, ly-3, lx+tw+5, ly+27), radius=6, fill="#F4F7F5")
-            d.text((lx, ly), label, font=font(20, True), fill=green)
+    # Draw orthogonal connectors between the actual referenced key fields.
+    # End notation: | = exactly one, O< = optional many, O| = optional one.
+    ink = "#555555"
+    def endpoint(point, direction, cardinality):
+        ux, uy = direction
+        scale = max(hypot(ux, uy), 1)
+        ux, uy = ux/scale, uy/scale
+        px, py = -uy, ux
+        if cardinality == "1":
+            cx, cy = point[0]+ux*8, point[1]+uy*8
+            d.line((cx-px*10, cy-py*10, cx+px*10, cy+py*10), fill=ink, width=2)
+        elif cardinality == "0..1":
+            cx, cy = point[0]+ux*8, point[1]+uy*8
+            d.ellipse((cx-6, cy-6, cx+6, cy+6), outline=ink, width=2)
+            bx, by = point[0]+ux*25, point[1]+uy*25
+            d.line((bx-px*10, by-py*10, bx+px*10, by+py*10), fill=ink, width=2)
+        else:
+            jx, jy = point[0]+ux*18, point[1]+uy*18
+            d.line((point[0]+ux*2, point[1]+uy*2, jx+px*10, jy+py*10), fill=ink, width=2)
+            d.line((point[0]+ux*2, point[1]+uy*2, jx-px*10, jy-py*10), fill=ink, width=2)
+            d.line((point[0]+ux*2, point[1]+uy*2, jx+ux*16, jy+uy*16), fill=ink, width=2)
+            cx, cy = point[0]+ux*40, point[1]+uy*40
+            d.ellipse((cx-6, cy-6, cx+6, cy+6), outline=ink, width=2)
+    def relation(points, source_cardinality, target_cardinality):
+        d.line(points, fill=ink, width=2, joint="curve")
+        endpoint(points[0], (points[1][0]-points[0][0], points[1][1]-points[0][1]), source_cardinality)
+        endpoint(points[-1], (points[-2][0]-points[-1][0], points[-2][1]-points[-1][1]), target_cardinality)
 
-    relationship([(vx + table_w, id_y), (px, req_fk_y)], "1", "0..N", (742, 268), (808, 342))
-    relationship([(px + table_w, py + header_h + row_h // 2), (sx, sale_request_y)], "1", "0..1", (1540, 268), (1590, 405))
-    # Unique Sales.VehicleId gives at most one sale for each vehicle.
-    bottom = max(b[3] for b in bounds.values()) + 90
-    relationship([(vx + table_w // 2, bounds["Vehicles"][3]), (vx + table_w // 2, bottom),
-                  (sx + table_w // 2, bottom), (sx + table_w // 2, bounds["Sales"][3])],
-                 "1", "0..1", (365, bottom + 12), (1980, bottom + 12))
-    d.text((70, 1135), "PK — первичный ключ     FK — внешний ключ     UQ — уникальный индекс",
-           font=font(24), fill="#52645A")
-    d.text((70, 1180), "Кратность: Vehicle 1 — 0..N PurchaseRequests; PurchaseRequest 1 — 0..1 Sale; Vehicle 1 — 0..1 Sale.",
-           font=font(24), fill="#52645A")
+    vx, vy, vr, vb = bounds["Vehicles"]
+    px, py, pr, pb = bounds["PurchaseRequests"]
+    sx, sy, sr, sb = bounds["Sales"]
+    vehicle_id_y = field_y[("Vehicles", "Id")]
+    request_vehicle_y = field_y[("PurchaseRequests", "VehicleId")]
+    request_id_y = field_y[("PurchaseRequests", "Id")]
+    sale_vehicle_y = field_y[("Sales", "VehicleId")]
+    sale_request_y = field_y[("Sales", "PurchaseRequestId")]
+    relation([(vr, vehicle_id_y), (vr+95, vehicle_id_y), (px-85, request_vehicle_y), (px, request_vehicle_y)], "1", "0..N")
+    relation([(vx, vehicle_id_y), (40, vehicle_id_y), (40, sale_vehicle_y), (sx, sale_vehicle_y)], "1", "0..1")
+    relation([(pr, request_id_y), (1840, request_id_y), (1840, sale_request_y), (sr, sale_request_y)], "1", "0..1")
+
+    d.text((90, 1395), "PK — первичный ключ    FK — внешний ключ    UQ — уникальный индекс",
+           font=font(22), fill="#333333")
+    d.text((90, 1435), "Кратности: Vehicle 1 — 0..N PurchaseRequests; Vehicle 1 — 0..1 Sale; PurchaseRequest 1 — 0..1 Sale.",
+           font=font(22), fill="#333333")
     path = IMAGES / "er-model.png"
     im.save(path, dpi=(160, 160))
     return path
