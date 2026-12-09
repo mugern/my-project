@@ -6,6 +6,7 @@ using Infrastructure;
 using Infrastructure.Requests;
 using Infrastructure.Sales;
 using Domain;
+using AutoSalon.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +28,7 @@ public partial class Program
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
+        builder.Services.AddScoped<VehiclePhotoStorage>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")

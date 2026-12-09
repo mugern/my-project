@@ -111,6 +111,41 @@ main{min-width:0;overflow:hidden}
   .manager-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+.customer-request-link{display:block;color:var(--ink)}
+.customer-request-link:hover{color:#718a3a}
+.customer-request-link small{font-size:10px;color:#718a3a}
+.customer-phone-table{display:block;margin-top:8px;font-size:15px!important;font-weight:600;color:#455b31;white-space:nowrap}
+.customer-detail-grid{display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,1.5fr);gap:22px;align-items:start}
+.customer-profile-card,.customer-car-card{background:#fff;border:1px solid var(--line);padding:clamp(22px,3vw,36px)}
+.customer-profile-card h2{font:600 clamp(26px,3vw,38px)/1.1 var(--display);letter-spacing:-.04em;margin:19px 0 15px}
+.customer-phone-large{display:block;font:600 clamp(24px,3vw,34px)/1.2 var(--display);letter-spacing:-.04em;color:#526c2e;margin:8px 0}
+.customer-meta{display:grid;gap:15px;margin:29px 0 0;padding-top:22px;border-top:1px solid var(--line)}
+.customer-meta>div{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.customer-meta dt{font-size:12px;color:var(--muted)}
+.customer-meta dd{margin:0;text-align:right;font-size:14px;font-weight:600}
+.customer-car-card .manager-section-heading{gap:16px;align-items:center;margin-bottom:20px}
+.customer-car-card .manager-section-heading h2{font-size:clamp(22px,3vw,31px)}
+.customer-car-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.customer-car-photos a{display:block;overflow:hidden;background:#e8ebe7;aspect-ratio:1.55}
+.customer-car-photos img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.customer-car-photos a:hover img{transform:scale(1.035)}
+.detail-thumbnails{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:9px;margin-top:10px}
+.detail-thumbnails a{display:block;aspect-ratio:1.55;overflow:hidden;background:#e8ebe7}
+.detail-thumbnails img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+.detail-thumbnails a:hover img{transform:scale(1.05)}
+.customer-car-info{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:20px;font-size:13px;color:var(--muted)}
+.customer-car-info strong{color:var(--ink);font-weight:600}
+.photo-upload-field{min-width:0}
+.photo-upload-field input[type=file]{width:100%;min-height:44px;font:13px var(--sans)}
+.photo-upload-field .input-hint{margin-top:5px}
+@media(max-width:850px){.customer-detail-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .customer-profile-card,.customer-car-card{padding:21px 16px}
+  .customer-car-info{align-items:flex-start;flex-direction:column}
+  .customer-meta>div{align-items:flex-start;flex-direction:column;gap:4px}
+  .customer-meta dd{text-align:left}
+}
+
 /* Keep decorative labels readable at normal zoom */
 .visual-label{top:9%;right:4%;padding:8px 10px;background:rgba(23,32,31,.82);font-size:11px;line-height:1.55;letter-spacing:.12em;color:#fff;border-radius:2px}
 .visual-label b{display:inline-block;margin-top:2px;font-size:12px;color:var(--lime)}

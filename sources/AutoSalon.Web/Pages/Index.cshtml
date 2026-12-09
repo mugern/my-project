@@ -24,7 +24,7 @@
     else {
         <div class="car-grid">
         @foreach (var car in Model.Vehicles) {
-            <article class="car-card"><a class="car-image" asp-page="/Cars/Details" asp-route-id="@car.Id"><img class="car-photo" src="/images/cars/@(car.Id).jpg" alt="@car.Brand @car.Model" loading="lazy" decoding="async" /><span class="image-number">AV / @car.Id.ToString("00")</span><span class="car-badge">В НАЛИЧИИ</span><span class="image-cta">ОТКРЫТЬ КАРТОЧКУ ↗</span></a><div class="car-info"><div><span class="car-year">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) КМ</span><h3>@car.Brand <span>@car.Model</span></h3></div><div class="car-price">@Rub(car.PriceKopecks)</div></div><div class="car-card-foot"><span>Проверенная история</span><a asp-page="/Cars/Details" asp-route-id="@car.Id" aria-label="Подробнее о @car.Brand @car.Model">↗</a></div></article>
+            <article class="car-card"><a class="car-image" asp-page="/Cars/Details" asp-route-id="@car.Id"><img class="car-photo" src="@Model.PrimaryPhotoUrls[car.Id]" alt="@car.Brand @car.Model" loading="lazy" decoding="async" /><span class="image-number">AV / @car.Id.ToString("00")</span><span class="car-badge">В НАЛИЧИИ</span><span class="image-cta">ОТКРЫТЬ КАРТОЧКУ ↗</span></a><div class="car-info"><div><span class="car-year">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) КМ</span><h3>@car.Brand <span>@car.Model</span></h3></div><div class="car-price">@Rub(car.PriceKopecks)</div></div><div class="car-card-foot"><span>Проверенная история</span><a asp-page="/Cars/Details" asp-route-id="@car.Id" aria-label="Подробнее о @car.Brand @car.Model">↗</a></div></article>
         }
         </div>
     }

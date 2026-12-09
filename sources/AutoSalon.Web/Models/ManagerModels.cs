@@ -40,6 +40,9 @@ public sealed class NewVehicleModel
     [Range(typeof(decimal), "1", "1000000000")]
     [Display(Name = "Цена, ₽")]
     public decimal PriceRub { get; set; }
+
+    [Display(Name = "Фотографии автомобиля")]
+    public List<IFormFile> Photos { get; set; } = [];
 }
 
 public sealed class EditVehicleModel
@@ -72,4 +75,5 @@ public sealed class ManagerDashboardModel
 }
 
 public sealed record ManagerRequestRow(int Id, int VehicleId, string VehicleName, string CustomerName, string CustomerPhone, DateTimeOffset CreatedAtUtc, RequestStatus Status, long? AgreedPriceKopecks);
+public sealed record ManagerRequestDetailsModel(ManagerRequestRow Request, Vehicle Vehicle, IReadOnlyList<string> PhotoUrls);
 public sealed record ManagerSaleRow(int Id, string VehicleName, string CustomerName, long AmountKopecks, DateTimeOffset SoldAtUtc);
