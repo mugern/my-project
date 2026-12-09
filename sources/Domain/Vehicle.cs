@@ -98,9 +98,9 @@ public sealed class Vehicle
     /// <summary>Меняет цену, если автомобиль ещё доступен.</summary>
     public void ChangePrice(long priceKopecks)
     {
-        if (this.Status == VehicleStatus.Sold)
+        if (this.Status != VehicleStatus.Available)
         {
-            throw new InvalidOperationException("Нельзя менять цену проданного автомобиля.");
+            throw new InvalidOperationException("Цену можно менять только у автомобиля в наличии.");
         }
 
         if (priceKopecks <= 0)
@@ -109,6 +109,21 @@ public sealed class Vehicle
         }
 
         this.PriceKopecks = priceKopecks;
+    }
+
+    /// <summary>Изменяет описание автомобиля, пока он не продан.</summary>
+    public void ChangeDetails(string brand, string model, int year, int mileage, int currentYear)
+    {
+        if (this.Status == VehicleStatus.Sold)
+        {
+            throw new InvalidOperationException("Нельзя редактировать проданный автомобиль.");
+        }
+
+        var validated = Create(this.Vin, brand, model, year, mileage, this.PriceKopecks, currentYear);
+        this.Brand = validated.Brand;
+        this.Model = validated.Model;
+        this.Year = validated.Year;
+        this.Mileage = validated.Mileage;
     }
 
     /// <summary>Резервирует доступный автомобиль.</summary>

@@ -1,11 +1,7 @@
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using AutoSalon.Web.Models;
 using Domain;
 using Infrastructure;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AutoSalon.Web.Controllers;
 
 [Route("manager")]
-public sealed class ManagerController(AutoSalonDbContext db, IConfiguration configuration) : Controller
+public sealed class ManagerController(AutoSalonDbContext db, SignInManager<IdentityUser> signInManager) : Controller
 {
     [AllowAnonymous, HttpGet("login")]
     public IActionResult Login(string? returnUrl = null) => View(new ManagerLoginModel());
@@ -21,31 +17,25 @@ public sealed class ManagerController(AutoSalonDbContext db, IConfiguration conf
     [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(ManagerLoginModel model, string? returnUrl = null)
     {
-        var configuredUser = configuration["Manager:Username"] ?? "manager";
-        var configuredPassword = configuration["Manager:Password"] ?? string.Empty;
-        var usernameMatches = FixedEquals(model.Username, configuredUser);
-        var passwordMatches = FixedEquals(model.Password, configuredPassword);
-        if (!ModelState.IsValid || configuredPassword.Length == 0 || !usernameMatches || !passwordMatches)
+        if (!ModelState.IsValid)
         {
             ModelState.AddModelError(string.Empty, "Проверьте логин и пароль.");
             return View(model);
         }
 
-        var claims = new[]
+        var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, isPersistent: true, lockoutOnFailure: true);
+        if (!result.Succeeded)
         {
-            new Claim(ClaimTypes.Name, configuredUser),
-            new Claim(ClaimTypes.Role, "Manager")
-        };
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
-            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) });
+            ModelState.AddModelError(string.Empty, "Проверьте логин и пароль.");
+            return View(model);
+        }
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/manager");
     }
 
     [Authorize(Roles = "Manager"), HttpPost("logout"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
 
@@ -65,11 +55,46 @@ public sealed class ManagerController(AutoSalonDbContext db, IConfiguration conf
                            select new ManagerSaleRow(sale.Id, vehicle.Brand + " " + vehicle.Model, request.CustomerName, sale.AmountKopecks, sale.SoldAtUtc))
             .ToListAsync(cancellationToken);
         sales = sales.OrderByDescending(sale => sale.SoldAtUtc).ToList();
-        return View(new ManagerDashboardModel { Vehicles = vehicles, Requests = requests, Sales = sales });
+        return View("Index", new ManagerDashboardModel { Vehicles = vehicles, Requests = requests, Sales = sales });
     }
+
+    [Authorize(Roles = "Manager"), HttpGet("vehicles")]
+    public Task<IActionResult> Vehicles(CancellationToken cancellationToken) => this.Index(cancellationToken);
+
+    [Authorize(Roles = "Manager"), HttpGet("requests")]
+    public Task<IActionResult> Requests(CancellationToken cancellationToken) => this.Index(cancellationToken);
 
     [Authorize(Roles = "Manager"), HttpGet("vehicles/new")]
     public IActionResult NewVehicle() => View(new NewVehicleModel());
+
+    [Authorize(Roles = "Manager"), HttpGet("vehicles/{id:int}/edit")]
+    public async Task<IActionResult> EditVehicle(int id, CancellationToken cancellationToken)
+    {
+        var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (vehicle is null) return NotFound();
+        return View(new EditVehicleModel { Id = vehicle.Id, Vin = vehicle.Vin, Brand = vehicle.Brand, VehicleModel = vehicle.Model, Year = vehicle.Year, Mileage = vehicle.Mileage });
+    }
+
+    [Authorize(Roles = "Manager"), HttpPost("vehicles/{id:int}/edit"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditVehicle(int id, EditVehicleModel model, CancellationToken cancellationToken)
+    {
+        if (id != model.Id) return BadRequest();
+        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (vehicle is null) return NotFound();
+        if (!ModelState.IsValid) return View(model);
+        try
+        {
+            vehicle.ChangeDetails(model.Brand, model.VehicleModel, model.Year, model.Mileage, DateTime.UtcNow.Year);
+            await db.SaveChangesAsync(cancellationToken);
+            TempData["ManagerNotice"] = "Данные автомобиля обновлены.";
+            return RedirectToAction(nameof(Vehicles));
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or DbUpdateException)
+        {
+            ModelState.AddModelError(string.Empty, "Не удалось изменить автомобиль. Проверьте поля и его статус.");
+            return View(model);
+        }
+    }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/new"), ValidateAntiForgeryToken]
     public async Task<IActionResult> NewVehicle(NewVehicleModel model, CancellationToken cancellationToken)
@@ -84,7 +109,7 @@ public sealed class ManagerController(AutoSalonDbContext db, IConfiguration conf
             TempData["ManagerNotice"] = "Автомобиль добавлен в каталог.";
             return RedirectToAction(nameof(Index));
         }
-        catch (Exception exception) when (exception is ArgumentException or DbUpdateException or OverflowException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or DbUpdateException or OverflowException)
         {
             ModelState.AddModelError(string.Empty, "Не удалось добавить автомобиль. Проверьте поля и уникальность VIN.");
             return View(model);
@@ -102,7 +127,7 @@ public sealed class ManagerController(AutoSalonDbContext db, IConfiguration conf
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Цена автомобиля обновлена.";
         }
-        catch (Exception exception) when (exception is ArgumentException or DbUpdateException or OverflowException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or DbUpdateException or OverflowException)
         {
             TempData["ManagerNotice"] = "Не удалось изменить цену. Проверьте сумму и статус автомобиля.";
         }
@@ -172,12 +197,5 @@ public sealed class ManagerController(AutoSalonDbContext db, IConfiguration conf
             TempData["ManagerNotice"] = "Продажу не удалось оформить. Проверьте статус заявки и автомобиля.";
         }
         return RedirectToAction(nameof(Index));
-    }
-
-    private static bool FixedEquals(string provided, string configured)
-    {
-        var left = Encoding.UTF8.GetBytes(provided ?? string.Empty);
-        var right = Encoding.UTF8.GetBytes(configured ?? string.Empty);
-        return left.Length == right.Length && CryptographicOperations.FixedTimeEquals(left, right);
     }
 }

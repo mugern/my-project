@@ -56,7 +56,7 @@ public sealed class VehicleTests
         var vehicle = CreateVehicle(priceKopecks: 180_000_000);
         var request = PurchaseRequest.Create(1, " Покупатель ", "+7 900 000 00 00", DateTimeOffset.Parse("2026-01-02T03:04:05Z"));
         request.Confirm(vehicle);
-        vehicle.ChangePrice(190_000_000);
+        Assert.That(() => vehicle.ChangePrice(190_000_000), Throws.TypeOf<InvalidOperationException>());
 
         request.CompleteSale(vehicle);
 
