@@ -10,6 +10,7 @@ using AutoSalon.Web.Services;
 
 namespace AutoSalon.Web.Controllers;
 
+[Authorize(Roles = "Manager")]
 [Route("manager")]
 public sealed class ManagerController(
     AutoSalonDbContext db,
@@ -29,7 +30,7 @@ public sealed class ManagerController(
             return View(model);
         }
 
-        var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, isPersistent: true, lockoutOnFailure: true);
+        var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, isPersistent: false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Проверьте логин и пароль.");
@@ -171,13 +172,23 @@ public sealed class ManagerController(
     }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/{id:int}/price"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePrice(int id, decimal priceRub, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePrice(int id, [FromForm] string priceRub, CancellationToken cancellationToken)
     {
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
+        var parsed = decimal.TryParse(priceRub, System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var amount)
+            || decimal.TryParse(priceRub, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.CurrentCulture, out amount);
+        if (!parsed || amount is <= 0 or > 1_000_000_000m)
+        {
+            TempData["ManagerNotice"] = "Введите цену от 0,01 до 1 000 000 000 ₽.";
+            return RedirectToAction(nameof(Index));
+        }
+
         try
         {
-            vehicle.ChangePrice(checked((long)Math.Round(priceRub * 100m, MidpointRounding.AwayFromZero)));
+            vehicle.ChangePrice(checked((long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero)));
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Цена автомобиля обновлена.";
         }
