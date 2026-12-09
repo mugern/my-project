@@ -116,6 +116,84 @@ public sealed class PostgresStorageTests
         }
     }
 
+    [Test]
+    public async Task ConcurrentConfirmations_HaveOneWinner_AndCancellationPreservesReservation()
+    {
+        int vehicleId;
+        int firstRequestId;
+        int secondRequestId;
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var vehicle = CreateVehicle("WVWZZZ1JZXW000099");
+            db.Vehicles.Add(vehicle);
+            await db.SaveChangesAsync();
+            vehicleId = vehicle.Id;
+            var first = PurchaseRequest.Create(vehicle.Id, "Первый покупатель", "+7 000 000-00-11", DateTimeOffset.UtcNow);
+            var second = PurchaseRequest.Create(vehicle.Id, "Второй покупатель", "+7 000 000-00-12", DateTimeOffset.UtcNow);
+            db.PurchaseRequests.AddRange(first, second);
+            await db.SaveChangesAsync();
+            firstRequestId = first.Id;
+            secondRequestId = second.Id;
+        }
+
+        var bothLoaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseTransactions = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loadedCount = 0;
+
+        async Task<bool> TryConfirm(int requestId)
+        {
+            await using var db = new AutoSalonDbContext(this.options!);
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var request = await db.PurchaseRequests.SingleAsync(item => item.Id == requestId);
+            var vehicle = await db.Vehicles.SingleAsync(item => item.Id == request.VehicleId);
+            request.Confirm(vehicle);
+            if (Interlocked.Increment(ref loadedCount) == 2) bothLoaded.TrySetResult(true);
+            await releaseTransactions.Task;
+
+            try
+            {
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return true;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException)
+            {
+                return false;
+            }
+        }
+
+        var firstConfirmation = TryConfirm(firstRequestId);
+        var secondConfirmation = TryConfirm(secondRequestId);
+        try
+        {
+            await bothLoaded.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        finally
+        {
+            releaseTransactions.TrySetResult(true);
+        }
+        var results = await Task.WhenAll(firstConfirmation, secondConfirmation);
+        Assert.That(results.Count(result => result), Is.EqualTo(1));
+
+        await using (var db = new AutoSalonDbContext(this.options!))
+        {
+            var vehicle = await db.Vehicles.SingleAsync(item => item.Id == vehicleId);
+            var requests = await db.PurchaseRequests.Where(item => item.VehicleId == vehicleId).ToListAsync();
+            Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Reserved));
+            Assert.That(requests.Count(item => item.Status == RequestStatus.Confirmed), Is.EqualTo(1));
+
+            var waiting = requests.Single(item => item.Status == RequestStatus.New);
+            waiting.Cancel(vehicle);
+            await db.SaveChangesAsync();
+            Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Reserved));
+
+            var confirmed = requests.Single(item => item.Status == RequestStatus.Confirmed);
+            confirmed.Cancel(vehicle);
+            await db.SaveChangesAsync();
+            Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Available));
+        }
+    }
+
     private static Vehicle CreateVehicle(string vin) =>
         Vehicle.Create(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
 }

@@ -165,8 +165,10 @@ public sealed class ManagerController(AutoSalonDbContext db, SignInManager<Ident
         if (vehicle is null) return NotFound();
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             request.Cancel(vehicle);
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             TempData["ManagerNotice"] = "Заявка отменена.";
         }
         catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException or DbUpdateConcurrencyException)
