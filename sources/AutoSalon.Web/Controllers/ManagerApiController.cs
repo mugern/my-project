@@ -1,4 +1,6 @@
+using AutoSalon.Web.Models;
 using System.ComponentModel.DataAnnotations;
+using Application.Sales;
 using Domain;
 using Infrastructure;
 using Microsoft.AspNetCore.Authorization;
@@ -10,8 +12,42 @@ namespace AutoSalon.Web.Controllers;
 [ApiController]
 [Authorize(Roles = "Manager")]
 [Route("api/manager")]
-public sealed class ManagerApiController(AutoSalonDbContext db) : ControllerBase
+public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCompletionService saleCompletion) : ControllerBase
 {
+    [HttpPost("requests/{id:int}/sell")]
+    public async Task<ActionResult<ManagerSaleDto>> SellRequest(int id, CancellationToken cancellationToken)
+    {
+        var result = await saleCompletion.CompleteAsync(id, User.Identity?.Name ?? "manager", cancellationToken);
+        return result.Status switch
+        {
+            PurchaseSaleCompletionStatus.Completed => CreatedAtAction(nameof(GetSale), new { id = result.SaleId },
+                new ManagerSaleDto(result.SaleId!.Value, result.AmountKopecks!.Value, result.ClosedRequestCount)),
+            PurchaseSaleCompletionStatus.RequestNotFound => NotFound(),
+            _ => Conflict(new { message = "Продажу не удалось оформить: заявка изменена или машина уже продана." })
+        };
+    }
+
+    [HttpGet("sales/{id:int}")]
+    public async Task<ActionResult<ManagerSaleDto>> GetSale(int id, CancellationToken cancellationToken)
+    {
+        var sale = await db.Sales.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        return sale is null
+            ? NotFound()
+            : Ok(new ManagerSaleDto(sale.Id, sale.AmountKopecks, 0));
+    }
+
+    [HttpGet("sales")]
+    public async Task<ActionResult<IReadOnlyList<ManagerSaleRow>>> GetSales(CancellationToken cancellationToken)
+    {
+        var sales = await (from sale in db.Sales.AsNoTracking()
+                           join vehicle in db.Vehicles.AsNoTracking() on sale.VehicleId equals vehicle.Id
+                           join request in db.PurchaseRequests.AsNoTracking() on sale.PurchaseRequestId equals request.Id
+                           select new ManagerSaleRow(sale.Id, vehicle.Brand + " " + vehicle.Model,
+                               request.CustomerName, sale.AmountKopecks, sale.SoldAtUtc))
+            .ToListAsync(cancellationToken);
+        return Ok(sales.OrderByDescending(sale => sale.SoldAtUtc));
+    }
+
     [HttpPost("requests/{id:int}/confirm")]
     public async Task<IActionResult> ConfirmRequest(int id, CancellationToken cancellationToken)
     {
@@ -143,6 +179,7 @@ public sealed class ManagerApiController(AutoSalonDbContext db) : ControllerBase
 
 public sealed record ManagerVehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks, string Status);
 public sealed record ManagerRequestDto(int Id, int VehicleId, string Brand, string Model, string CustomerName, string CustomerPhone, DateTimeOffset CreatedAtUtc, string Status);
+public sealed record ManagerSaleDto(int SaleId, long AmountKopecks, int ClosedRequestCount);
 
 public sealed class CreateManagerVehicleInput
 {

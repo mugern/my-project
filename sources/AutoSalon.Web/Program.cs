@@ -1,8 +1,10 @@
 
 using Application.Abstractions;
 using Application.Requests;
+using Application.Sales;
 using Infrastructure;
 using Infrastructure.Requests;
+using Infrastructure.Sales;
 using Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,7 @@ public class Program
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
+        builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")
