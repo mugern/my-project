@@ -18,7 +18,7 @@ public sealed class PurchaseRequestsApiController(IPurchaseRequestSubmissionServ
         [FromBody] PurchaseRequestInput input,
         CancellationToken cancellationToken)
     {
-        var result = await submissions.SubmitAsync(id, input.CustomerName, input.CustomerPhone, cancellationToken);
+        var result = await submissions.SubmitAsync(id, input.CustomerName.Trim(), RussianPhone.Normalize(input.CustomerPhone)!, cancellationToken);
         return result.Status switch
         {
             PurchaseRequestSubmissionStatus.Created => StatusCode(StatusCodes.Status201Created, new PurchaseRequestCreatedResponse(result.RequestId!.Value)),

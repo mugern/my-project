@@ -122,3 +122,37 @@ main{min-width:0;overflow:hidden}
   .footer{grid-template-columns:1fr}
   .footer-brand,.footer .copyright{grid-column:1}
 }
+
+/* More readable copy and contact form controls */
+body{font-size:16px}
+.main-nav a,.phone{font-size:14px}
+.availability{font-size:12px}
+.hero-copy>p,.detail-intro,.form-aside>p,.manifesto>p,.footer p{font-size:15px;line-height:1.75}
+.footer-label{font-size:11px}
+.footer>div:not(.footer-brand):not(.copyright)>a{font-size:15px}
+.copyright{font-size:10px}
+.form-content h2{font-size:30px}
+.form-content>p{font-size:15px;line-height:1.6}
+.input-label{display:block;font-size:15px;font-weight:600;margin:22px 0 9px}
+.form-content input:not([type=hidden]){width:100%;height:56px;padding:0 15px;border:1px solid var(--line);background:#fff;color:var(--ink);font:500 17px var(--sans);outline:0;transition:border-color .2s,box-shadow .2s}
+.form-content input:not([type=hidden]):focus{border-color:#8ba24a;box-shadow:0 0 0 3px rgba(139,162,74,.12)}
+.form-content input[aria-invalid=true],.form-content input.input-validation-error{border-color:#b94a48}
+.input-hint{display:block;color:#69756d;font-size:13px;line-height:1.5;margin:8px 0 2px}
+.field-error,.validation-summary{display:block;color:#a33c38;font-size:14px;line-height:1.5;margin:6px 0 12px}
+.validation-summary:empty{display:none}
+.form-disclaimer{font-size:12px;line-height:1.6}
+.admin-form-grid label{font-size:13px}
+.admin-form-grid input{font-size:14px}
+.admin-table th{font-size:10px}
+.admin-table td{font-size:12px}
+.admin-table td strong{font-size:13px}
+.manager-stats span{font-size:10px}
+.manager-nav a,.logout-button{font-size:12px}
+@media(max-width:720px){
+  body{font-size:16px}
+  .footer>div:not(.footer-brand):not(.copyright)>a{font-size:14px}
+  .form-content{padding:30px 22px}
+  .input-label{font-size:15px}
+  .form-content input:not([type=hidden]){font-size:17px}
+  .field-error,.validation-summary{font-size:13px}
+}
