@@ -43,8 +43,8 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.Property(request => request.CustomerName).HasMaxLength(160).IsRequired();
             entity.Property(request => request.CustomerPhone).HasMaxLength(40).IsRequired();
             entity.Property(request => request.Status).HasConversion<string>().HasMaxLength(20);
-            entity.HasOne<Vehicle>()
-                .WithMany()
+            entity.HasOne(request => request.Vehicle)
+                .WithMany(vehicle => vehicle.PurchaseRequests)
                 .HasForeignKey(request => request.VehicleId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(request => request.VehicleId)

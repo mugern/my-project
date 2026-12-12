@@ -22,12 +22,12 @@ public sealed class RequestFormModel
 
     [Required(ErrorMessage = "Укажите имя")]
     [StringLength(160, MinimumLength = 2, ErrorMessage = "Имя должно содержать от 2 до 160 символов")]
+    [PersonName]
     [Display(Name = "Ваше имя")]
     public string CustomerName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Укажите телефон")]
-    [Phone(ErrorMessage = "Проверьте формат телефона")]
-    [StringLength(40)]
+    [RussianPhone]
     [Display(Name = "Телефон")]
     public string CustomerPhone { get; set; } = string.Empty;
 }

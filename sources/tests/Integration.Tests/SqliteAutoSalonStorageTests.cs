@@ -41,5 +41,5 @@ public sealed class SqliteAutoSalonStorageTests
     }
 
     private static Vehicle CreateVehicle(string vin) =>
-        Vehicle.Create(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
+        new Vehicle(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
 }

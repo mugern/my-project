@@ -1,0 +1,25 @@
+@model ManagerRequestDetailsModel
+@{
+    ViewData["Title"] = $"Обращение — {Model.Request.CustomerName}";
+    var request = Model.Request;
+    var car = Model.Vehicle;
+    string rub(long kopecks) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("ru-RU"), "{0:N0} ₽", kopecks / 100m);
+}
+<section class="manager-shell customer-detail-page">
+    <div class="manager-header"><div><span class="eyebrow"><span class="eyebrow-line"></span> КАРТОЧКА ОБРАЩЕНИЯ · № @request.Id</span><h1>@request.CustomerName</h1></div><a class="back-link" asp-action="Index">← К обращениям</a></div>
+    <nav class="manager-nav"><a asp-action="RequestDetails" asp-route-id="@request.Id">Покупатель</a><a asp-action="VehicleCard" asp-route-id="@car.Id">Страница автомобиля</a></nav>
+    <div class="customer-detail-grid">
+        <section class="customer-profile-card">
+            <span class="eyebrow">КОНТАКТЫ ПОКУПАТЕЛЯ</span>
+            <h2>@request.CustomerName</h2>
+            <a class="customer-phone-large" href="tel:@request.CustomerPhone">@request.CustomerPhone</a>
+            <span class="input-hint">Нажмите на номер, чтобы позвонить</span>
+            <dl class="customer-meta"><div><dt>Заявка создана</dt><dd>@request.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy, HH:mm")</dd></div><div><dt>Статус</dt><dd><span class="status-pill status-@request.Status.ToString().ToLowerInvariant()">@(request.Status switch { RequestStatus.New => "Новая", RequestStatus.Confirmed => "Бронь", RequestStatus.Cancelled => "Отменена", RequestStatus.Completed => "Продана", _ => "Статус не задан" })</span></dd></div><div><dt>Цена автомобиля</dt><dd>@rub(car.PriceKopecks)</dd></div></dl>
+        </section>
+        <section class="customer-car-card">
+            <div class="manager-section-heading"><div><span class="eyebrow">ВЫБРАННЫЙ АВТОМОБИЛЬ</span><h2>@car.Brand <span class="muted">@car.Model</span></h2></div><span class="status-pill">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) км</span></div>
+            <partial name="/Views/Shared/_VehicleGallery.cshtml" model="new ManagerVehicleCardModel(car, Model.PhotoUrls)" />
+            <div class="customer-car-info"><span>VIN: <strong>@car.Vin</strong></span><a class="button button-dark" asp-action="VehicleCard" asp-route-id="@car.Id">Открыть автомобиль <span>↗</span></a></div>
+        </section>
+    </div>
+</section>

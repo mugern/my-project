@@ -9,16 +9,24 @@ public sealed class PurchaseRequest
         this.CustomerPhone = string.Empty;
     }
 
+    internal PurchaseRequest(Vehicle vehicle, string customerName, string customerPhone, DateTimeOffset createdAtUtc)
+        : this(vehicle.Id, customerName, customerPhone, createdAtUtc)
+    {
+        this.Vehicle = vehicle;
+    }
+
     private PurchaseRequest(int vehicleId, string customerName, string customerPhone, DateTimeOffset createdAtUtc)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(customerName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(customerPhone);
         this.VehicleId = vehicleId;
-        this.CustomerName = customerName;
-        this.CustomerPhone = customerPhone;
-        this.CreatedAtUtc = createdAtUtc;
+        this.CustomerName = customerName.Trim();
+        this.CustomerPhone = customerPhone.Trim();
+        this.CreatedAtUtc = createdAtUtc.ToUniversalTime();
         this.Status = RequestStatus.New;
     }
 
-    /// <summary>Получает идентификатор автомобиля.</summary>
+    /// <summary>Получает идентификатор заявки.</summary>
     public int Id { get; private set; }
 
     /// <summary>Получает номер версии для обнаружения конкурентных изменений.</summary>
@@ -26,6 +34,9 @@ public sealed class PurchaseRequest
 
     /// <summary>Получает идентификатор автомобиля.</summary>
     public int VehicleId { get; private set; }
+
+    /// <summary>Получает автомобиль, на который подана заявка.</summary>
+    public Vehicle Vehicle { get; private set; } = null!;
 
     /// <summary>Получает имя покупателя.</summary>
     public string CustomerName { get; private set; }
@@ -54,20 +65,13 @@ public sealed class PurchaseRequest
             throw new ArgumentOutOfRangeException(nameof(vehicleId));
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(customerName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(customerPhone);
-
-        return new PurchaseRequest(
-            vehicleId,
-            customerName.Trim(),
-            customerPhone.Trim(),
-            createdAtUtc.ToUniversalTime());
+        return new PurchaseRequest(vehicleId, customerName, customerPhone, createdAtUtc);
     }
 
     /// <summary>Подтверждает заявку и фиксирует цену автомобиля.</summary>
     public void Confirm(Vehicle vehicle)
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
+        this.EnsureVehicle(vehicle);
         if (this.Status != RequestStatus.New || vehicle.Status != VehicleStatus.Available)
         {
             throw new InvalidOperationException("Подтвердить можно новую заявку на доступный автомобиль.");
@@ -82,7 +86,7 @@ public sealed class PurchaseRequest
     /// <summary>Отменяет новую заявку или подтверждённую бронь.</summary>
     public void Cancel(Vehicle vehicle)
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
+        this.EnsureVehicle(vehicle);
         if (this.Status is not (RequestStatus.New or RequestStatus.Confirmed))
         {
             throw new InvalidOperationException("Отменить можно только новую заявку или бронь.");
@@ -100,7 +104,7 @@ public sealed class PurchaseRequest
     /// <summary>Завершает подтверждённую заявку продажей.</summary>
     public void CompleteSale(Vehicle vehicle)
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
+        this.EnsureVehicle(vehicle);
         if (this.Status != RequestStatus.Confirmed || vehicle.Status != VehicleStatus.Reserved)
         {
             throw new InvalidOperationException("Оформить продажу можно только по подтверждённой брони.");
@@ -109,5 +113,14 @@ public sealed class PurchaseRequest
         vehicle.MarkSold();
         this.Status = RequestStatus.Completed;
         this.Version++;
+    }
+
+    private void EnsureVehicle(Vehicle vehicle)
+    {
+        ArgumentNullException.ThrowIfNull(vehicle);
+        if (vehicle.Id != this.VehicleId || (vehicle.Id == 0 && !ReferenceEquals(vehicle, this.Vehicle)))
+        {
+            throw new InvalidOperationException("Заявка относится к другому автомобилю.");
+        }
     }
 }

@@ -6,17 +6,21 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Application.Sales;
+using AutoSalon.Web.Services;
 
 namespace AutoSalon.Web.Controllers;
 
+[Authorize(Roles = "Manager")]
 [Route("manager")]
 public sealed class ManagerController(
     AutoSalonDbContext db,
     SignInManager<IdentityUser> signInManager,
-    IPurchaseSaleCompletionService saleCompletion) : Controller
+    IPurchaseSaleCompletionService saleCompletion,
+    VehiclePhotoStorage photoStorage) : Controller
 {
     [AllowAnonymous, HttpGet("login")]
-    public IActionResult Login(string? returnUrl = null) => View(new ManagerLoginModel());
+    public IActionResult Login(string? returnUrl = null) =>
+        User.IsInRole("Manager") ? RedirectToAction(nameof(Index)) : View(new ManagerLoginModel());
 
     [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(ManagerLoginModel model, string? returnUrl = null)
@@ -27,7 +31,7 @@ public sealed class ManagerController(
             return View(model);
         }
 
-        var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, isPersistent: true, lockoutOnFailure: true);
+        var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Проверьте логин и пароль.");
@@ -65,8 +69,36 @@ public sealed class ManagerController(
     [Authorize(Roles = "Manager"), HttpGet("vehicles")]
     public Task<IActionResult> Vehicles(CancellationToken cancellationToken) => this.Index(cancellationToken);
 
+    [Authorize(Roles = "Manager"), HttpGet("vehicles/{id:int}")]
+    public async Task<IActionResult> VehicleCard(int id, CancellationToken cancellationToken)
+    {
+        var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (vehicle is null) return NotFound();
+
+        var photos = photoStorage.GetGallery(vehicle);
+        return View("VehicleCard", new ManagerVehicleCardModel(vehicle, photos));
+    }
+
     [Authorize(Roles = "Manager"), HttpGet("requests")]
     public Task<IActionResult> Requests(CancellationToken cancellationToken) => this.Index(cancellationToken);
+
+    [Authorize(Roles = "Manager"), HttpGet("requests/{id:int}")]
+    public async Task<IActionResult> RequestDetails(int id, CancellationToken cancellationToken)
+    {
+        var result = await (from request in db.PurchaseRequests.AsNoTracking()
+                            join vehicle in db.Vehicles.AsNoTracking() on request.VehicleId equals vehicle.Id
+                            where request.Id == id
+                            select new { Request = request, Vehicle = vehicle })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (result is null) return NotFound();
+
+        var requestRow = new ManagerRequestRow(result.Request.Id, result.Vehicle.Id,
+            result.Vehicle.Brand + " " + result.Vehicle.Model, result.Request.CustomerName,
+            result.Request.CustomerPhone, result.Request.CreatedAtUtc, result.Request.Status,
+            result.Request.AgreedPriceKopecks);
+        var details = new ManagerRequestDetailsModel(requestRow, result.Vehicle, photoStorage.GetGallery(result.Vehicle));
+        return View("RequestDetails", details);
+    }
 
     [Authorize(Roles = "Manager"), HttpGet("sales")]
     public async Task<IActionResult> Sales(CancellationToken cancellationToken)
@@ -97,13 +129,15 @@ public sealed class ManagerController(
         if (id != model.Id) return BadRequest();
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
+        model.Vin = vehicle.Vin;
+        ModelState.Remove(nameof(model.Vin));
         if (!ModelState.IsValid) return View(model);
         try
         {
             vehicle.ChangeDetails(model.Brand, model.VehicleModel, model.Year, model.Mileage, DateTime.UtcNow.Year);
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Данные автомобиля обновлены.";
-            return RedirectToAction(nameof(Vehicles));
+            return RedirectToAction(nameof(VehicleCard), new { id });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or DbUpdateException)
         {
@@ -113,15 +147,28 @@ public sealed class ManagerController(
     }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/new"), ValidateAntiForgeryToken]
+    [RequestSizeLimit(85_000_000)]
     public async Task<IActionResult> NewVehicle(NewVehicleModel model, CancellationToken cancellationToken)
     {
+        IReadOnlyList<(IFormFile File, string Extension)> photos;
+        try
+        {
+            photos = await photoStorage.ValidateAsync(model.Photos, cancellationToken);
+        }
+        catch (InvalidDataException exception)
+        {
+            ModelState.AddModelError(nameof(model.Photos), exception.Message);
+            return View(model);
+        }
+
         if (!ModelState.IsValid) return View(model);
         try
         {
-            var vehicle = Vehicle.Create(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
+            var vehicle = new Vehicle(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
                 checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync(cancellationToken);
+            await photoStorage.SaveAsync(vehicle.Id, photos, cancellationToken);
             TempData["ManagerNotice"] = "Автомобиль добавлен в каталог.";
             return RedirectToAction(nameof(Index));
         }
@@ -130,16 +177,29 @@ public sealed class ManagerController(
             ModelState.AddModelError(string.Empty, "Не удалось добавить автомобиль. Проверьте поля и уникальность VIN.");
             return View(model);
         }
+        catch (IOException)
+        {
+            TempData["ManagerNotice"] = "Автомобиль добавлен, но фотографии сохранить не удалось. Добавьте их повторно.";
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/{id:int}/price"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePrice(int id, decimal priceRub, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePrice(int id, [FromForm] string priceRub, CancellationToken cancellationToken)
     {
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
+        var parsed = decimal.TryParse(priceRub?.Trim().Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var amount);
+        if (!parsed || amount is < 0.01m or > 1_000_000_000m || decimal.Round(amount, 2) != amount)
+        {
+            TempData["ManagerNotice"] = "Введите цену от 0,01 до 1 000 000 000 ₽.";
+            return RedirectToAction(nameof(Index));
+        }
+
         try
         {
-            vehicle.ChangePrice(checked((long)Math.Round(priceRub * 100m, MidpointRounding.AwayFromZero)));
+            vehicle.ChangePrice(checked((long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero)));
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Цена автомобиля обновлена.";
         }

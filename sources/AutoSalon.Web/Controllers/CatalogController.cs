@@ -43,7 +43,7 @@ public sealed class CatalogController(AutoSalonDbContext db, IPurchaseRequestSub
         model.VehicleName = $"{vehicle.Brand} {vehicle.Model}";
         if (!ModelState.IsValid) return View("Request", model);
 
-        var result = await submissions.SubmitAsync(vehicle.Id, model.CustomerName, model.CustomerPhone, cancellationToken);
+        var result = await submissions.SubmitAsync(vehicle.Id, model.CustomerName.Trim(), RussianPhone.Normalize(model.CustomerPhone)!, cancellationToken);
         if (result.Status == PurchaseRequestSubmissionStatus.VehicleNotFound) return NotFound();
         if (result.Status is PurchaseRequestSubmissionStatus.VehicleUnavailable or PurchaseRequestSubmissionStatus.ConcurrencyConflict)
         {
