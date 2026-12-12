@@ -23,10 +23,20 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
+        if (PriceFrom is < 0 or > 1_000_000_000 || PriceTo is < 0 or > 1_000_000_000 || PriceFrom > PriceTo)
+        {
+            TempData["Notice"] = "Укажите диапазон от 0 до 1 000 000 000 ₽. Начальная цена не должна превышать конечную.";
+            return;
+        }
         if (!string.IsNullOrWhiteSpace(Search))
         {
-            var value = Search.Trim();
-            query = query.Where(vehicle => vehicle.Brand.Contains(value) || vehicle.Model.Contains(value));
+            // Встроенная функция upper в SQLite поддерживает только ASCII.
+            if (db.Database.GetDbConnection() is Microsoft.Data.Sqlite.SqliteConnection sqlite)
+            {
+                sqlite.CreateFunction<string, string>("upper", text => text.ToUpperInvariant(), isDeterministic: true);
+            }
+            var value = Search.Trim().ToUpperInvariant();
+            query = query.Where(vehicle => (vehicle.Brand + " " + vehicle.Model).ToUpper().Contains(value));
         }
         if (PriceFrom is > 0) query = query.Where(vehicle => vehicle.PriceKopecks >= PriceFrom * 100);
         if (PriceTo is > 0) query = query.Where(vehicle => vehicle.PriceKopecks <= PriceTo * 100);
@@ -39,8 +49,7 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
         };
         Vehicles = await query.ToListAsync(cancellationToken);
         PrimaryPhotoUrls = Vehicles.ToDictionary(vehicle => vehicle.Id, vehicle =>
-            photoStorage.GetPhotoUrls(vehicle.Id).FirstOrDefault()
-            ?? $"/images/cars/{(vehicle.Id is >= 1 and <= 6 ? vehicle.Id : 1)}.jpg");
-        TotalCount = await db.Vehicles.AsNoTracking().CountAsync(vehicle => vehicle.Status == VehicleStatus.Available, cancellationToken);
+            photoStorage.GetGallery(vehicle)[0]);
+        TotalCount = Vehicles.Count;
     }
 }

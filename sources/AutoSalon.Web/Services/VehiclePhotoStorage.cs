@@ -68,7 +68,13 @@ public sealed class VehiclePhotoStorage(IWebHostEnvironment environment)
         }
     }
 
-    public IReadOnlyList<string> GetPhotoUrls(int vehicleId)
+    public IReadOnlyList<string> GetGallery(Domain.Vehicle vehicle)
+    {
+        var photos = GetPhotoUrls(vehicle.Id);
+        return photos.Count > 0 ? photos : [DemoCatalog.PhotoFor(vehicle.Vin)];
+    }
+
+    private IReadOnlyList<string> GetPhotoUrls(int vehicleId)
     {
         var directory = Path.Combine(environment.WebRootPath, "uploads", "vehicles", vehicleId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!Directory.Exists(directory)) return [];

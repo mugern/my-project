@@ -19,7 +19,8 @@ public sealed class ManagerController(
     VehiclePhotoStorage photoStorage) : Controller
 {
     [AllowAnonymous, HttpGet("login")]
-    public IActionResult Login(string? returnUrl = null) => View(new ManagerLoginModel());
+    public IActionResult Login(string? returnUrl = null) =>
+        User.IsInRole("Manager") ? RedirectToAction(nameof(Index)) : View(new ManagerLoginModel());
 
     [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(ManagerLoginModel model, string? returnUrl = null)
@@ -74,8 +75,7 @@ public sealed class ManagerController(
         var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
 
-        var photos = photoStorage.GetPhotoUrls(id);
-        if (photos.Count == 0) photos = [$"/images/cars/{(id is >= 1 and <= 6 ? id : 1)}.jpg"];
+        var photos = photoStorage.GetGallery(vehicle);
         return View("VehicleCard", new ManagerVehicleCardModel(vehicle, photos));
     }
 
@@ -96,7 +96,7 @@ public sealed class ManagerController(
             result.Vehicle.Brand + " " + result.Vehicle.Model, result.Request.CustomerName,
             result.Request.CustomerPhone, result.Request.CreatedAtUtc, result.Request.Status,
             result.Request.AgreedPriceKopecks);
-        var details = new ManagerRequestDetailsModel(requestRow, result.Vehicle, photoStorage.GetPhotoUrls(result.Vehicle.Id));
+        var details = new ManagerRequestDetailsModel(requestRow, result.Vehicle, photoStorage.GetGallery(result.Vehicle));
         return View("RequestDetails", details);
     }
 
@@ -129,13 +129,15 @@ public sealed class ManagerController(
         if (id != model.Id) return BadRequest();
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
+        model.Vin = vehicle.Vin;
+        ModelState.Remove(nameof(model.Vin));
         if (!ModelState.IsValid) return View(model);
         try
         {
             vehicle.ChangeDetails(model.Brand, model.VehicleModel, model.Year, model.Mileage, DateTime.UtcNow.Year);
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Данные автомобиля обновлены.";
-            return RedirectToAction(nameof(Vehicles));
+            return RedirectToAction(nameof(VehicleCard), new { id });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or DbUpdateException)
         {
@@ -187,11 +189,9 @@ public sealed class ManagerController(
     {
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
-        var parsed = decimal.TryParse(priceRub, System.Globalization.NumberStyles.AllowDecimalPoint,
-            System.Globalization.CultureInfo.InvariantCulture, out var amount)
-            || decimal.TryParse(priceRub, System.Globalization.NumberStyles.Number,
-                System.Globalization.CultureInfo.CurrentCulture, out amount);
-        if (!parsed || amount is <= 0 or > 1_000_000_000m)
+        var parsed = decimal.TryParse(priceRub?.Trim().Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var amount);
+        if (!parsed || amount is < 0.01m or > 1_000_000_000m || decimal.Round(amount, 2) != amount)
         {
             TempData["ManagerNotice"] = "Введите цену от 0,01 до 1 000 000 000 ₽.";
             return RedirectToAction(nameof(Index));

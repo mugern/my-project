@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.HttpOverrides;
 using Application.Abstractions;
 using Application.Requests;
 using Application.Sales;
@@ -20,8 +21,6 @@ public partial class Program
         builder.Logging.ClearProviders();
         builder.Logging.AddConsole();
 
-        // Add services to the container.
-
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorPages();
         builder.Services.AddSingleton(TimeProvider.System);
@@ -29,7 +28,6 @@ public partial class Program
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
         builder.Services.AddScoped<VehiclePhotoStorage>();
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")
             ?? Environment.GetEnvironmentVariable("ConnectionStrings__AutoSalon");
@@ -103,43 +101,38 @@ public partial class Program
                 await db.Database.EnsureCreatedAsync();
                 await SqliteIdentitySchema.EnsureCreatedAsync(db);
             }
-            if (app.Environment.IsDevelopment())
+            if (app.Configuration.GetValue("Catalog:SeedDemo", app.Environment.IsDevelopment())
+                && !await db.Vehicles.AnyAsync())
             {
-                var year = DateTime.UtcNow.Year;
-                var demoCars = new[]
-                {
-                    new Vehicle("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 180_000_000, year),
-                    new Vehicle("WVWZZZ1JZXW000002", "Volkswagen", "Passat", year - 1, 18_000, 230_000_000, year)
-                };
-                foreach (var car in demoCars)
-                {
-                    if (!await db.Vehicles.AnyAsync(vehicle => vehicle.Vin == car.Vin))
-                    {
-                        db.Vehicles.Add(car);
-                    }
-                }
+                db.Vehicles.AddRange(DemoCatalog.CreateVehicles());
                 await db.SaveChangesAsync();
             }
         }
 
         await SeedManagerIdentityAsync(app.Services, app.Environment);
 
-        // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Автосалон API"));
         }
 
-        app.UseStaticFiles();
+        if (app.Configuration["Hosting:ProxyAddress"] is { Length: > 0 } proxy)
+        {
+            var headers = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto };
+            headers.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+            app.UseForwardedHeaders(headers);
+        }
+
         if (!app.Environment.IsDevelopment())
         {
+            app.UseHsts();
             app.UseHttpsRedirection();
         }
 
+        app.UseStaticFiles();
         app.UseAuthentication();
         app.UseAuthorization();
-
 
         app.MapControllers();
         app.MapRazorPages();
@@ -150,11 +143,16 @@ public partial class Program
 
     private static async Task SeedManagerIdentityAsync(IServiceProvider services, IWebHostEnvironment environment)
     {
-        if (!environment.IsDevelopment()) return;
+
         var configuration = services.GetRequiredService<IConfiguration>();
+        if (!environment.IsDevelopment() && !configuration.GetValue<bool>("Manager:Bootstrap")) return;
         var username = configuration["Manager:Username"];
         var password = configuration["Manager:Password"];
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password)) return;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            if (environment.IsDevelopment()) return;
+            throw new InvalidOperationException("Задайте Manager:Username и Manager:Password для первого входа.");
+        }
 
         await using var scope = services.CreateAsyncScope();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -166,6 +164,7 @@ public partial class Program
         }
 
         var user = await users.FindByNameAsync(username);
+        if (user is not null && !environment.IsDevelopment()) return;
         if (user is null)
         {
             user = new IdentityUser { UserName = username, EmailConfirmed = true };

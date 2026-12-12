@@ -4,13 +4,10 @@
     var request = Model.Request;
     var car = Model.Vehicle;
     string rub(long kopecks) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("ru-RU"), "{0:N0} ₽", kopecks / 100m);
-    var photos = Model.PhotoUrls.Count > 0
-        ? Model.PhotoUrls
-        : new[] { $"/images/cars/{(car.Id is >= 1 and <= 6 ? car.Id : 1)}.jpg" };
 }
 <section class="manager-shell customer-detail-page">
     <div class="manager-header"><div><span class="eyebrow"><span class="eyebrow-line"></span> КАРТОЧКА ОБРАЩЕНИЯ · № @request.Id</span><h1>@request.CustomerName</h1></div><a class="back-link" asp-action="Index">← К обращениям</a></div>
-    <nav class="manager-nav"><a asp-action="RequestDetails" asp-route-id="@request.Id">Покупатель</a><a href="/cars/@car.Id">Страница автомобиля</a></nav>
+    <nav class="manager-nav"><a asp-action="RequestDetails" asp-route-id="@request.Id">Покупатель</a><a asp-action="VehicleCard" asp-route-id="@car.Id">Страница автомобиля</a></nav>
     <div class="customer-detail-grid">
         <section class="customer-profile-card">
             <span class="eyebrow">КОНТАКТЫ ПОКУПАТЕЛЯ</span>
@@ -21,8 +18,8 @@
         </section>
         <section class="customer-car-card">
             <div class="manager-section-heading"><div><span class="eyebrow">ВЫБРАННЫЙ АВТОМОБИЛЬ</span><h2>@car.Brand <span class="muted">@car.Model</span></h2></div><span class="status-pill">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) км</span></div>
-            <div class="customer-car-photos">@foreach (var photo in photos) { <a href="@photo" target="_blank" rel="noopener"><img src="@photo" alt="@car.Brand @car.Model" loading="lazy" /></a> }</div>
-            <div class="customer-car-info"><span>VIN: <strong>@car.Vin</strong></span><a class="button button-dark" href="/cars/@car.Id">Открыть автомобиль <span>↗</span></a></div>
+            <partial name="/Views/Shared/_VehicleGallery.cshtml" model="new ManagerVehicleCardModel(car, Model.PhotoUrls)" />
+            <div class="customer-car-info"><span>VIN: <strong>@car.Vin</strong></span><a class="button button-dark" asp-action="VehicleCard" asp-route-id="@car.Id">Открыть автомобиль <span>↗</span></a></div>
         </section>
     </div>
 </section>

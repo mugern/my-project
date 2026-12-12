@@ -17,8 +17,7 @@ public sealed class DetailsModel(AutoSalonDbContext db, VehiclePhotoStorage phot
         Vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (Vehicle is not null)
         {
-            PhotoUrls = photoStorage.GetPhotoUrls(id);
-            if (PhotoUrls.Count == 0) PhotoUrls = [$"/images/cars/{(id is >= 1 and <= 6 ? id : 1)}.jpg"];
+            PhotoUrls = photoStorage.GetGallery(Vehicle);
         }
         return Vehicle is null ? NotFound() : Page();
     }

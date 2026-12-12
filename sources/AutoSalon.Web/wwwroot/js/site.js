@@ -72,6 +72,11 @@
                 thumbnail.classList.toggle("is-active", active);
                 thumbnail.setAttribute("aria-pressed", String(active));
             });
+            const selected = thumbnails[current];
+            if (selected) {
+                const rail = selected.parentElement;
+                rail.scrollLeft = selected.offsetLeft - (rail.clientWidth - selected.clientWidth) / 2;
+            }
             if (currentLabel) currentLabel.textContent = String(current + 1).padStart(2, "0");
         };
 
@@ -96,3 +101,58 @@
         show(0);
     });
 })();
+
+const menuButton = document.querySelector(".menu-toggle");
+function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    menuButton?.setAttribute("aria-expanded", String(open));
+    menuButton?.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+    if (menuButton) menuButton.textContent = open ? "×" : "☰";
+}
+menuButton?.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+document.querySelector(".main-nav")?.addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
+        setMenu(false);
+        menuButton.focus();
+    }
+});
+
+document.querySelectorAll(".admin-table").forEach(table => {
+    const labels = Array.from(table.querySelectorAll("th"), cell => cell.textContent);
+    table.querySelectorAll("tbody tr").forEach(row => {
+        Array.from(row.cells).forEach((cell, index) => {
+            if (cell.colSpan === 1) cell.dataset.label = labels[index];
+        });
+    });
+    table.classList.add("responsive-table");
+});
+
+document.querySelectorAll(".photo-upload-field").forEach(field => {
+    const input = field.querySelector('input[type="file"]');
+    const preview = field.querySelector(".upload-preview");
+    if (!input || !preview) return;
+    let urls = [];
+    input.addEventListener("change", () => {
+        urls.forEach(url => URL.revokeObjectURL(url));
+        urls = [];
+        preview.replaceChildren();
+        const photos = Array.from(input.files);
+        const invalid = photos.find(file => file.size > 8 * 1024 * 1024 ||
+            !["image/jpeg", "image/png", "image/webp"].includes(file.type));
+        const error = photos.length > 10 ? "Выберите до 10 фотографий." :
+            invalid ? "Проверьте размер и формат файла «" + invalid.name + "»." : "";
+        input.setCustomValidity(error);
+        if (error) {
+            preview.textContent = error;
+            return;
+        }
+        photos.forEach((file, index) => {
+            const image = new Image();
+            image.src = URL.createObjectURL(file);
+            urls.push(image.src);
+            image.alt = index === 0 ? "Обложка" : "Фото " + (index + 1);
+            preview.append(image);
+        });
+    });
+});

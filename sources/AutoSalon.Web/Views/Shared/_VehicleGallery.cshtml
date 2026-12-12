@@ -1,0 +1,36 @@
+@model ManagerVehicleCardModel
+@{ var car = Model.Vehicle; }
+<div class="vehicle-gallery">
+    <div class="detail-art photo-carousel" data-photo-carousel tabindex="0" aria-label="Фото @car.Brand @car.Model">
+        <div class="carousel-window">
+            <div class="carousel-track">
+                @for (var index = 0; index < Model.PhotoUrls.Count; index++)
+                {
+                    <figure class="carousel-slide @(index == 0 ? "is-active" : "")">
+                        <img class="vehicle-photo" draggable="false" src="@Model.PhotoUrls[index]"
+                             alt="@car.Brand @car.Model — фотография @(index + 1)" />
+                    </figure>
+                }
+            </div>
+        </div>
+        <span class="image-number">AV / @car.Id.ToString("00")</span>
+        @if (Model.PhotoUrls.Count > 1)
+        {
+            <button class="carousel-arrow carousel-prev" type="button" data-carousel-prev aria-label="Предыдущее фото">‹</button>
+            <button class="carousel-arrow carousel-next" type="button" data-carousel-next aria-label="Следующее фото">›</button>
+            <span class="carousel-counter" aria-live="polite"><span data-carousel-current>01</span> / @Model.PhotoUrls.Count.ToString("00")</span>
+        }
+    </div>
+    @if (Model.PhotoUrls.Count > 1)
+    {
+        <div class="detail-thumbnails" role="group" aria-label="Выбрать фотографию">
+            @for (var index = 0; index < Model.PhotoUrls.Count; index++)
+            {
+                <button class="detail-thumbnail @(index == 0 ? "is-active" : "")" type="button" data-carousel-thumb="@index"
+                        aria-label="Показать фото @(index + 1)" aria-pressed="@(index == 0 ? "true" : "false")">
+                    <img src="@Model.PhotoUrls[index]" alt="" loading="lazy" />
+                </button>
+            }
+        </div>
+    }
+</div>
