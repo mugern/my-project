@@ -108,8 +108,8 @@ public partial class Program
                 var year = DateTime.UtcNow.Year;
                 var demoCars = new[]
                 {
-                    Vehicle.Create("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 180_000_000, year),
-                    Vehicle.Create("WVWZZZ1JZXW000002", "Volkswagen", "Passat", year - 1, 18_000, 230_000_000, year)
+                    new Vehicle("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 180_000_000, year),
+                    new Vehicle("WVWZZZ1JZXW000002", "Volkswagen", "Passat", year - 1, 18_000, 230_000_000, year)
                 };
                 foreach (var car in demoCars)
                 {

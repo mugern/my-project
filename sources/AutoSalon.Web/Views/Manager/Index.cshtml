@@ -3,8 +3,8 @@
 @{
     ViewData["Title"] = "Кабинет менеджера";
     string Rub(long? kopecks) => kopecks.HasValue ? string.Format(System.Globalization.CultureInfo.GetCultureInfo("ru-RU"), "{0:N0} ₽", kopecks.Value / 100m) : "—";
-    string Status(RequestStatus status) => status switch { RequestStatus.New => "Новая", RequestStatus.Confirmed => "Бронь", RequestStatus.Cancelled => "Отменена", RequestStatus.Completed => "Продана", _ => status.ToString() };
-    string CarStatus(VehicleStatus status) => status switch { VehicleStatus.Available => "В наличии", VehicleStatus.Reserved => "Бронь", _ => "Продан" };
+    string Status(RequestStatus status) => status switch { RequestStatus.New => "Новая", RequestStatus.Confirmed => "Бронь", RequestStatus.Cancelled => "Отменена", RequestStatus.Completed => "Продана", _ => "Статус не задан" };
+    string CarStatus(VehicleStatus status) => status switch { VehicleStatus.Available => "В наличии", VehicleStatus.Reserved => "Бронь", VehicleStatus.Sold => "Продан", _ => "Статус не задан" };
 }
 <section class="manager-shell"><div class="manager-header"><div><span class="eyebrow"><span class="eyebrow-line"></span> AVENUE AUTO GALLERY · РАБОЧЕЕ ПРОСТРАНСТВО</span><h1>Добрый день,<br /><em>@User.Identity?.Name.</em></h1></div><form asp-action="Logout" method="post"><button class="logout-button" type="submit">Выйти ↗</button></form></div>
 @if (TempData["ManagerNotice"] is string notice) { <div class="notice">@notice</div> }

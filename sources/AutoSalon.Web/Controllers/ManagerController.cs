@@ -162,7 +162,7 @@ public sealed class ManagerController(
         if (!ModelState.IsValid) return View(model);
         try
         {
-            var vehicle = Vehicle.Create(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
+            var vehicle = new Vehicle(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
                 checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync(cancellationToken);

@@ -358,11 +358,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.PurchaseRequest", b =>
                 {
-                    b.HasOne("Domain.Vehicle", null)
-                        .WithMany()
+                    b.HasOne("Domain.Vehicle", "Vehicle")
+                        .WithMany("PurchaseRequests")
                         .HasForeignKey("VehicleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Vehicle");
                 });
 
             modelBuilder.Entity("Domain.Sale", b =>
@@ -429,6 +431,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Vehicle", b =>
+                {
+                    b.Navigation("PurchaseRequests");
                 });
 #pragma warning restore 612, 618
         }

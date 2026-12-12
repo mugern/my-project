@@ -17,7 +17,7 @@
             <h2>@request.CustomerName</h2>
             <a class="customer-phone-large" href="tel:@request.CustomerPhone">@request.CustomerPhone</a>
             <span class="input-hint">Нажмите на номер, чтобы позвонить</span>
-            <dl class="customer-meta"><div><dt>Заявка создана</dt><dd>@request.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy, HH:mm")</dd></div><div><dt>Статус</dt><dd><span class="status-pill status-@request.Status.ToString().ToLowerInvariant()">@(request.Status switch { RequestStatus.New => "Новая", RequestStatus.Confirmed => "Бронь", RequestStatus.Cancelled => "Отменена", RequestStatus.Completed => "Продана", _ => request.Status.ToString() })</span></dd></div><div><dt>Цена автомобиля</dt><dd>@rub(car.PriceKopecks)</dd></div></dl>
+            <dl class="customer-meta"><div><dt>Заявка создана</dt><dd>@request.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy, HH:mm")</dd></div><div><dt>Статус</dt><dd><span class="status-pill status-@request.Status.ToString().ToLowerInvariant()">@(request.Status switch { RequestStatus.New => "Новая", RequestStatus.Confirmed => "Бронь", RequestStatus.Cancelled => "Отменена", RequestStatus.Completed => "Продана", _ => "Статус не задан" })</span></dd></div><div><dt>Цена автомобиля</dt><dd>@rub(car.PriceKopecks)</dd></div></dl>
         </section>
         <section class="customer-car-card">
             <div class="manager-section-heading"><div><span class="eyebrow">ВЫБРАННЫЙ АВТОМОБИЛЬ</span><h2>@car.Brand <span class="muted">@car.Model</span></h2></div><span class="status-pill">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) км</span></div>
