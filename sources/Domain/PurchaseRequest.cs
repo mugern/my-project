@@ -3,17 +3,22 @@ namespace Domain;
 /// <summary>Заявка покупателя на конкретный автомобиль.</summary>
 public sealed class PurchaseRequest
 {
-    private PurchaseRequest(int vehicleId, string customerName, string customerPhone, DateTimeOffset createdAtUtc)
+    internal PurchaseRequest(Vehicle vehicle, string customerName, string customerPhone, DateTimeOffset createdAtUtc)
     {
-        this.VehicleId = vehicleId;
-        this.CustomerName = customerName;
-        this.CustomerPhone = customerPhone;
-        this.CreatedAtUtc = createdAtUtc;
+        this.Vehicle = vehicle;
+        ArgumentException.ThrowIfNullOrWhiteSpace(customerName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(customerPhone);
+        this.CustomerName = customerName.Trim();
+        this.CustomerPhone = customerPhone.Trim();
+        this.CreatedAtUtc = createdAtUtc.ToUniversalTime();
         this.Status = RequestStatus.New;
     }
 
     /// <summary>Получает идентификатор автомобиля.</summary>
-    public int VehicleId { get; }
+    public int VehicleId => this.Vehicle.Id;
+
+    /// <summary>Получает автомобиль, на который подана заявка.</summary>
+    public Vehicle Vehicle { get; }
 
     /// <summary>Получает имя покупателя.</summary>
     public string CustomerName { get; }
@@ -30,46 +35,22 @@ public sealed class PurchaseRequest
     /// <summary>Получает цену, зафиксированную при бронировании.</summary>
     public long? AgreedPriceKopecks { get; private set; }
 
-    /// <summary>Создаёт новое обращение покупателя.</summary>
-    public static PurchaseRequest Create(
-        int vehicleId,
-        string customerName,
-        string customerPhone,
-        DateTimeOffset createdAtUtc)
-    {
-        if (vehicleId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(vehicleId));
-        }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(customerName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(customerPhone);
-
-        return new PurchaseRequest(
-            vehicleId,
-            customerName.Trim(),
-            customerPhone.Trim(),
-            createdAtUtc.ToUniversalTime());
-    }
-
     /// <summary>Подтверждает заявку и фиксирует цену автомобиля.</summary>
-    public void Confirm(Vehicle vehicle)
+    public void Confirm()
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
-        if (this.Status != RequestStatus.New || vehicle.Status != VehicleStatus.Available)
+        if (this.Status != RequestStatus.New || this.Vehicle.Status != VehicleStatus.Available)
         {
             throw new InvalidOperationException("Подтвердить можно новую заявку на доступный автомобиль.");
         }
 
-        vehicle.Reserve();
-        this.AgreedPriceKopecks = vehicle.PriceKopecks;
+        this.Vehicle.Reserve();
+        this.AgreedPriceKopecks = this.Vehicle.PriceKopecks;
         this.Status = RequestStatus.Confirmed;
     }
 
     /// <summary>Отменяет новую заявку или подтверждённую бронь.</summary>
-    public void Cancel(Vehicle vehicle)
+    public void Cancel()
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
         if (this.Status is not (RequestStatus.New or RequestStatus.Confirmed))
         {
             throw new InvalidOperationException("Отменить можно только новую заявку или бронь.");
@@ -77,22 +58,21 @@ public sealed class PurchaseRequest
 
         if (this.Status == RequestStatus.Confirmed)
         {
-            vehicle.ReleaseReservation();
+            this.Vehicle.ReleaseReservation();
         }
 
         this.Status = RequestStatus.Cancelled;
     }
 
     /// <summary>Завершает подтверждённую заявку продажей.</summary>
-    public void CompleteSale(Vehicle vehicle)
+    public void CompleteSale()
     {
-        ArgumentNullException.ThrowIfNull(vehicle);
-        if (this.Status != RequestStatus.Confirmed || vehicle.Status != VehicleStatus.Reserved)
+        if (this.Status != RequestStatus.Confirmed || this.Vehicle.Status != VehicleStatus.Reserved)
         {
             throw new InvalidOperationException("Оформить продажу можно только по подтверждённой брони.");
         }
 
-        vehicle.MarkSold();
+        this.Vehicle.MarkSold();
         this.Status = RequestStatus.Completed;
     }
 }

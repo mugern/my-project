@@ -3,46 +3,21 @@ namespace Domain;
 /// <summary>Автомобиль, выставленный на продажу.</summary>
 public sealed class Vehicle
 {
-    private Vehicle(
-        string vin,
-        string brand,
-        string model,
-        int year,
-        int mileage,
-        long priceKopecks)
-    {
-        this.Vin = vin;
-        this.Brand = brand;
-        this.Model = model;
-        this.Year = year;
-        this.Mileage = mileage;
-        this.PriceKopecks = priceKopecks;
-        this.Status = VehicleStatus.Available;
-    }
+    private readonly List<PurchaseRequest> purchaseRequests = [];
 
-    /// <summary>Получает идентификационный номер автомобиля.</summary>
-    public string Vin { get; }
-
-    /// <summary>Получает марку автомобиля.</summary>
-    public string Brand { get; }
-
-    /// <summary>Получает модель автомобиля.</summary>
-    public string Model { get; }
-
-    /// <summary>Получает год выпуска.</summary>
-    public int Year { get; }
-
-    /// <summary>Получает пробег в километрах.</summary>
-    public int Mileage { get; }
-
-    /// <summary>Получает цену в копейках.</summary>
-    public long PriceKopecks { get; private set; }
-
-    /// <summary>Получает текущее состояние.</summary>
-    public VehicleStatus Status { get; private set; }
-
-    /// <summary>Создаёт доступный автомобиль после проверки полей.</summary>
-    public static Vehicle Create(
+    /// <summary>Добавляет автомобиль в каталог со статусом «В наличии».</summary>
+    /// <param name="id">Положительный идентификатор автомобиля.</param>
+    /// <param name="vin">VIN из 17 латинских букв и цифр без I, O и Q.</param>
+    /// <param name="brand">Марка автомобиля.</param>
+    /// <param name="model">Модель автомобиля.</param>
+    /// <param name="year">Год выпуска от 1886 до следующего календарного года включительно.</param>
+    /// <param name="mileage">Неотрицательный пробег в километрах.</param>
+    /// <param name="priceKopecks">Положительная цена в копейках.</param>
+    /// <param name="currentYear">Текущий календарный год для проверки года выпуска.</param>
+    /// <exception cref="ArgumentException">Неверный VIN, пустая марка или модель.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Числовой параметр вне допустимых границ.</exception>
+    public Vehicle(
+        int id,
         string vin,
         string brand,
         string model,
@@ -51,54 +26,109 @@ public sealed class Vehicle
         long priceKopecks,
         int currentYear)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(vin);
-        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
-        ArgumentException.ThrowIfNullOrWhiteSpace(model);
-
-        var normalizedVin = vin.Trim().ToUpperInvariant();
-        if (normalizedVin.Length != 17 ||
-            normalizedVin.Any(character =>
-                !((character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9')) ||
-                character is 'I' or 'O' or 'Q'))
-        {
-            throw new ArgumentException("VIN должен содержать 17 допустимых латинских символов.", nameof(vin));
-        }
-
-        if (year < 1886 || year > currentYear + 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(year));
-        }
-
-        if (mileage < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(mileage));
-        }
-
-        if (priceKopecks <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(priceKopecks));
-        }
-
-        return new Vehicle(normalizedVin, brand.Trim(), model.Trim(), year, mileage, priceKopecks);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+        this.Id = id;
+        this.Vin = vin;
+        this.PriceKopecks = priceKopecks;
+        this.Status = VehicleStatus.Available;
+        this.ChangeDetails(brand, model, year, mileage, currentYear);
     }
 
-    /// <summary>Меняет цену, если автомобиль ещё доступен.</summary>
+    /// <summary>Получает ключ автомобиля в каталоге.</summary>
+    public int Id { get; private set; }
+
+    /// <summary>Получает заявки покупателей на этот автомобиль.</summary>
+    public IReadOnlyCollection<PurchaseRequest> PurchaseRequests => this.purchaseRequests.AsReadOnly();
+
+    /// <summary>Получает VIN в верхнем регистре без пробелов по краям.</summary>
+    public string Vin
+    {
+        get;
+        private init
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value, "vin");
+            var vin = value.Trim().ToUpperInvariant();
+            if (vin.Length != 17 || vin.Any(c => !char.IsAsciiLetterOrDigit(c) || c is 'I' or 'O' or 'Q'))
+            {
+                throw new ArgumentException("VIN должен содержать 17 латинских букв или цифр без I, O и Q.", nameof(vin));
+            }
+
+            field = vin;
+        }
+    } = null!;
+
+    /// <summary>Получает марку автомобиля.</summary>
+    public string Brand { get; private set; } = null!;
+
+    /// <summary>Получает модель автомобиля.</summary>
+    public string Model { get; private set; } = null!;
+
+    /// <summary>Получает год выпуска.</summary>
+    public int Year { get; private set; }
+
+    /// <summary>Получает пробег в километрах.</summary>
+    public int Mileage { get; private set; }
+
+    /// <summary>Получает цену в копейках.</summary>
+    public long PriceKopecks
+    {
+        get;
+        private set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value, "priceKopecks");
+            field = value;
+        }
+    }
+
+    /// <summary>Получает текущее состояние автомобиля.</summary>
+    public VehicleStatus Status { get; private set; }
+
+    /// <summary>Обновляет цену автомобиля.</summary>
+    /// <param name="priceKopecks">Новая цена в копейках.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Цена не положительна.</exception>
+    /// <exception cref="InvalidOperationException">Статус автомобиля запрещает изменение цены.</exception>
     public void ChangePrice(long priceKopecks)
     {
-        if (this.Status == VehicleStatus.Sold)
+        if (this.Status is not (VehicleStatus.Available or VehicleStatus.Reserved))
         {
             throw new InvalidOperationException("Нельзя менять цену проданного автомобиля.");
-        }
-
-        if (priceKopecks <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(priceKopecks));
         }
 
         this.PriceKopecks = priceKopecks;
     }
 
+    /// <summary>Обновляет характеристики автомобиля после проверки всех полей.</summary>
+    /// <param name="brand">Марка автомобиля.</param>
+    /// <param name="model">Модель автомобиля.</param>
+    /// <param name="year">Год выпуска.</param>
+    /// <param name="mileage">Пробег в километрах.</param>
+    /// <param name="currentYear">Текущий календарный год.</param>
+    /// <exception cref="InvalidOperationException">Автомобиль недоступен для редактирования.</exception>
+    /// <exception cref="ArgumentException">Марка или модель не заполнена.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Год выпуска или пробег вне допустимых границ.</exception>
+    public void ChangeDetails(string brand, string model, int year, int mileage, int currentYear)
+    {
+        if (this.Status is not (VehicleStatus.Available or VehicleStatus.Reserved))
+        {
+            throw new InvalidOperationException("Редактировать можно только доступный или забронированный автомобиль.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        if (year < 1886 || year > currentYear + 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(year));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(mileage);
+        this.Brand = brand.Trim();
+        this.Model = model.Trim();
+        this.Year = year;
+        this.Mileage = mileage;
+    }
+
     /// <summary>Резервирует доступный автомобиль.</summary>
+    /// <exception cref="InvalidOperationException">Автомобиль недоступен для бронирования.</exception>
     public void Reserve()
     {
         if (this.Status != VehicleStatus.Available)
@@ -110,6 +140,7 @@ public sealed class Vehicle
     }
 
     /// <summary>Возвращает зарезервированный автомобиль в каталог.</summary>
+    /// <exception cref="InvalidOperationException">У автомобиля нет брони.</exception>
     public void ReleaseReservation()
     {
         if (this.Status != VehicleStatus.Reserved)
@@ -121,6 +152,7 @@ public sealed class Vehicle
     }
 
     /// <summary>Помечает зарезервированный автомобиль проданным.</summary>
+    /// <exception cref="InvalidOperationException">Автомобиль не забронирован.</exception>
     public void MarkSold()
     {
         if (this.Status != VehicleStatus.Reserved)
@@ -129,5 +161,24 @@ public sealed class Vehicle
         }
 
         this.Status = VehicleStatus.Sold;
+    }
+
+    /// <summary>Регистрирует новую заявку на доступный автомобиль.</summary>
+    /// <param name="customerName">Имя покупателя.</param>
+    /// <param name="customerPhone">Контактный телефон.</param>
+    /// <param name="createdAtUtc">Время подачи заявки.</param>
+    /// <returns>Заявка, связанная с этим автомобилем.</returns>
+    /// <exception cref="ArgumentException">Имя или телефон не заполнены.</exception>
+    /// <exception cref="InvalidOperationException">Автомобиль недоступен.</exception>
+    public PurchaseRequest RegisterPurchaseRequest(string customerName, string customerPhone, DateTimeOffset createdAtUtc)
+    {
+        if (this.Status != VehicleStatus.Available)
+        {
+            throw new InvalidOperationException("Обращение можно подать только на доступный автомобиль.");
+        }
+
+        var request = new PurchaseRequest(this, customerName, customerPhone, createdAtUtc);
+        this.purchaseRequests.Add(request);
+        return request;
     }
 }
