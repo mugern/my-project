@@ -122,6 +122,7 @@ public sealed class ManagerController(
         if (vehicle is null) return NotFound();
         return View(new EditVehicleModel
         {
+            StoredPhotos = photoStorage.GetStoredGallery(id),
             Id = vehicle.Id, Vin = vehicle.Vin, Brand = vehicle.Brand, VehicleModel = vehicle.Model,
             Year = vehicle.Year, Mileage = vehicle.Mileage, Description = vehicle.Description,
             Powertrain = vehicle.Powertrain == PowertrainType.None ? null : vehicle.Powertrain,
@@ -139,6 +140,7 @@ public sealed class ManagerController(
         var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
         model.Vin = vehicle.Vin;
+        model.StoredPhotos = photoStorage.GetStoredGallery(id);
         ModelState.Remove(nameof(model.Vin));
         if (!ModelState.IsValid) return View(model);
         try
@@ -156,6 +158,25 @@ public sealed class ManagerController(
             ModelState.AddModelError(string.Empty, "Не удалось изменить автомобиль. Проверьте поля и его статус.");
             return View(model);
         }
+    }
+
+    [Authorize(Roles = "Manager"), HttpPost("vehicles/{id:int}/photos"), ValidateAntiForgeryToken]
+    [RequestSizeLimit(90 * 1024 * 1024)]
+    public async Task<IActionResult> UpdateVehiclePhotos(int id, string[] keep, List<IFormFile> photos, CancellationToken cancellationToken)
+    {
+        if (!await db.Vehicles.AnyAsync(vehicle => vehicle.Id == id, cancellationToken)) return NotFound();
+        try
+        {
+            var validated = await photoStorage.ValidateAsync(photos, cancellationToken);
+            await photoStorage.UpdateGalleryAsync(id, keep, validated, cancellationToken);
+            TempData["ManagerNotice"] = "Фотографии обновлены.";
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
+        {
+            TempData["ManagerNotice"] = exception is InvalidDataException
+                ? exception.Message : "Не удалось сохранить фотографии. Повторите попытку.";
+        }
+        return RedirectToAction(nameof(EditVehicle), new { id });
     }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/new"), ValidateAntiForgeryToken]

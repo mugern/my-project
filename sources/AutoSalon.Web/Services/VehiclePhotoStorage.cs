@@ -5,6 +5,7 @@ namespace AutoSalon.Web.Services;
 /// <summary>Проверяет и сохраняет локальные фотографии автомобилей.</summary>
 public sealed class VehiclePhotoStorage(IWebHostEnvironment environment)
 {
+    private static readonly SemaphoreSlim GalleryLock = new(1, 1);
     public const int MaximumPhotos = 10;
     public const long MaximumPhotoSize = 8 * 1024 * 1024;
 
@@ -66,6 +67,56 @@ public sealed class VehiclePhotoStorage(IWebHostEnvironment environment)
         {
             if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
+    }
+
+    public IReadOnlyList<string> GetStoredGallery(int vehicleId) => GetPhotoUrls(vehicleId);
+
+    public async Task UpdateGalleryAsync(int vehicleId, IReadOnlyCollection<string> keep,
+        IReadOnlyList<(IFormFile File, string Extension)> uploads, CancellationToken cancellationToken)
+    {
+        await GalleryLock.WaitAsync(cancellationToken);
+        try
+        {
+            var existing = GetPhotoUrls(vehicleId);
+            if (keep.Distinct().Count() != keep.Count || keep.Any(url => !existing.Contains(url)))
+                throw new InvalidDataException("Список фотографий изменился. Обновите страницу.");
+            if (keep.Count + uploads.Count > MaximumPhotos)
+                throw new InvalidDataException("В карточке может быть не более 10 фотографий.");
+
+            var root = Path.Combine(environment.WebRootPath, "uploads", "vehicles");
+            Directory.CreateDirectory(root);
+            var target = Path.Combine(root, vehicleId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var staging = Path.Combine(root, $".edit-{Guid.NewGuid():N}");
+            var backup = Path.Combine(root, $".backup-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(staging);
+            try
+            {
+                var index = 0;
+                foreach (var url in existing.Where(keep.Contains))
+                {
+                    var source = Path.Combine(target, Path.GetFileName(url));
+                    File.Copy(source, Path.Combine(staging, $"{++index:D2}-{Guid.NewGuid():N}{Path.GetExtension(source)}"));
+                }
+                foreach (var (file, extension) in uploads)
+                {
+                    await using var output = File.Create(Path.Combine(staging, $"{++index:D2}-{Guid.NewGuid():N}{extension}"));
+                    await file.CopyToAsync(output, cancellationToken);
+                }
+                if (Directory.Exists(target)) Directory.Move(target, backup);
+                try { Directory.Move(staging, target); }
+                catch
+                {
+                    if (Directory.Exists(backup)) Directory.Move(backup, target);
+                    throw;
+                }
+                if (Directory.Exists(backup)) Directory.Delete(backup, recursive: true);
+            }
+            finally
+            {
+                if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            }
+        }
+        finally { GalleryLock.Release(); }
     }
 
     public IReadOnlyList<string> GetGallery(Domain.Vehicle vehicle)

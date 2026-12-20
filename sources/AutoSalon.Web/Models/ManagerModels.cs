@@ -50,6 +50,7 @@ public sealed class NewVehicleModel : VehicleEditorInput
 
 public sealed class EditVehicleModel : VehicleEditorInput
 {
+    public IReadOnlyList<string> StoredPhotos { get; set; } = [];
     public int Id { get; set; }
     public string Vin { get; set; } = string.Empty;
 

@@ -1,3 +1,30 @@
 @model EditVehicleModel
 @{ ViewData["Title"] = "Редактирование автомобиля"; }
 <section class="manager-shell"><div class="manager-header"><div><span class="eyebrow"><span class="eyebrow-line"></span> КАБИНЕТ МЕНЕДЖЕРА</span><h1>Изменить <em>автомобиль</em></h1></div><a class="back-link" asp-action="VehicleCard" asp-route-id="@Model.Id">← К карточке</a></div><div class="admin-form-card"><form class="admin-edit-form" asp-action="EditVehicle" asp-route-id="@Model.Id" method="post"><input asp-for="Id" type="hidden" /><div asp-validation-summary="ModelOnly" class="validation-summary"></div><label asp-for="Vin">VIN</label><input asp-for="Vin" readonly /><label asp-for="Brand"></label><input asp-for="Brand" /><span asp-validation-for="Brand" class="field-error"></span><label asp-for="VehicleModel"></label><input asp-for="VehicleModel" /><span asp-validation-for="VehicleModel" class="field-error"></span><label asp-for="Year"></label><input asp-for="Year" /><span asp-validation-for="Year" class="field-error"></span><label asp-for="Mileage"></label><input asp-for="Mileage" /><span asp-validation-for="Mileage" class="field-error"></span><partial name="_VehicleSpecifications" model="Model" /><partial name="_VehicleDescription" model="Model" /><button class="button button-dark" type="submit">Сохранить изменения <span>↗</span></button></form></div></section>
+
+<section class="manager-shell">
+    <div class="manager-header"><h2>Фотографии автомобиля</h2></div>
+    <div class="admin-form-card">
+        @if (TempData["ManagerNotice"] is string notice) { <p class="notice" role="status">@notice</p> }
+        <form asp-action="UpdateVehiclePhotos" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            <p>Оставьте отметки на снимках, которые нужно сохранить. Снимки без отметки будут удалены.</p>
+            <div class="vehicle-photo-editor">
+                @foreach (var url in Model.StoredPhotos)
+                {
+                    <label class="vehicle-photo-choice">
+                        <img src="@url" alt="Фотография автомобиля" />
+                        <span><input type="checkbox" name="keep" value="@url" checked /> Сохранить</span>
+                    </label>
+                }
+            </div>
+            @if (Model.StoredPhotos.Count == 0) { <p>Загруженных фотографий пока нет.</p> }
+            <div class="photo-upload-field">
+                <label for="vehicle-photos">Добавить фотографии</label>
+                <input id="vehicle-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+                <span class="input-hint">До 10 фото в карточке, до 8 МБ каждое. Первый сохранённый снимок станет обложкой.</span>
+                <div class="upload-preview" aria-live="polite"></div>
+            </div>
+            <button class="button button-dark" type="submit">Сохранить фотографии <span>↗</span></button>
+        </form>
+    </div>
+</section>

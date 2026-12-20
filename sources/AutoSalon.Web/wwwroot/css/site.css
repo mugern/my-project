@@ -1603,3 +1603,20 @@ html[data-theme="light"] .theme-switcher .theme-moon { display: none; }
   .filter-panel.catalog-filters { grid-template-columns: minmax(0, 1fr); }
   .catalog-filters label, .catalog-filters .filter-search { min-height: 64px; }
 }
+
+.vehicle-photo-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.vehicle-photo-choice {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.vehicle-photo-choice img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; }
+.vehicle-photo-choice span { display: flex; align-items: center; gap: 8px; }
+.vehicle-photo-choice input { width: auto; height: auto; }
