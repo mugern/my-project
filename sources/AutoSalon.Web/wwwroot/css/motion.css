@@ -1,3 +1,25 @@
+/* Keep the gallery inside the page snapshot during a theme change. */
+:root.theme-reveal .detail-page .vehicle-gallery .detail-art { view-transition-name: none; }
+:root.theme-reveal * { transition-duration: 0s !important; transition-delay: 0s !important; }
+:root.theme-reveal::view-transition-group(root) { animation: none; }
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root.theme-reveal::view-transition-old(root) { z-index: 1; }
+:root.theme-reveal::view-transition-new(root) { z-index: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  :root.theme-reveal::view-transition-new(root) {
+    animation: avenue-theme-circle .95s cubic-bezier(.4,0,.2,1) both;
+  }
+}
+@keyframes avenue-theme-circle {
+  from { clip-path: circle(0px at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
+
 /* Motion is layered over the existing layout and both colour themes. */
 :root {
   --motion-light: rgba(159, 178, 255, .28);
