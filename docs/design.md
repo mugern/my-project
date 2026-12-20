@@ -16,7 +16,17 @@ flowchart LR
     API --> OpenAPI[OpenAPI / Swagger UI]
 ```
 
+## Предметная область
+
+Доменная область описывает продажу автомобилей. `Vehicle` хранит характеристики и состояние автомобиля, `PurchaseRequest` связывает покупателя с выбранным автомобилем, `Sale` фиксирует завершённую продажу и согласованную цену. Правила переходов находятся в этих классах. Например, подтверждение заявки резервирует автомобиль и сохраняет цену, а отмена подтверждённой заявки освобождает его.
+
+Сценарии приложения загружают сущности и сохраняют изменения в одной транзакции. EF Core и PostgreSQL отвечают за хранение, контроль конкурентных изменений и ограничения связей. Веб-интерфейс и API вызывают сценарии приложения. Доменный проект не зависит от HTTP и EF Core. Учётные записи обслуживает ASP.NET Core Identity.
+
+При завершении продажи сценарий загружает остальные новые заявки на этот автомобиль и закрывает их вместе с продажей в одной транзакции. Коллекции навигационных свойств EF Core могут быть загружены частично, поэтому сценарий явно выбирает все конкурирующие заявки.
+
 ## UML-модель классов
+
+На диаграмме показаны ссылки между объектами и их кратности. Марка и модель представлены небольшими объектами-значениями. Их названия хранятся в полях автомобиля, отдельные таблицы для MVP не нужны.
 
 ```mermaid
 classDiagram
@@ -30,39 +40,47 @@ classDiagram
       +long PriceKopecks
       +VehicleStatus Status
       +int Version
-      +ChangePrice(long price)
-      +Reserve()
-      +ReleaseReservation()
-      +MarkSold()
+    }
+    class VehicleBrand {
+      +string Name
+    }
+    class VehicleModel {
+      +string Name
     }
     class PurchaseRequest {
       +int Id
+      +int Version
       +int VehicleId
+      +Vehicle Vehicle
       +string CustomerName
       +string CustomerPhone
       +RequestStatus Status
       +long? AgreedPriceKopecks
       +DateTimeOffset CreatedAtUtc
-      +Confirm(long currentPrice)
-      +Cancel()
-      +Complete()
+      +Confirm(Vehicle vehicle)
+      +Cancel(Vehicle vehicle)
+      +CompleteSale(Vehicle vehicle)
     }
     class Sale {
       +int Id
       +int VehicleId
       +int PurchaseRequestId
+      +Vehicle Vehicle
+      +PurchaseRequest PurchaseRequest
       +long AmountKopecks
       +DateTimeOffset SoldAtUtc
       +string ManagerId
     }
-    class Manager {
+    class IdentityUser {
       +string Id
       +string UserName
     }
-    Vehicle "1" --> "0..*" PurchaseRequest : receives
-    Vehicle "1" --> "0..1" Sale : sold as
-    PurchaseRequest "1" --> "0..1" Sale : completed by
-    Manager "1" --> "0..*" Sale : records
+    Vehicle "1" --> "1" VehicleBrand : brand value
+    Vehicle "1" --> "1" VehicleModel : model value
+    Vehicle "1" <-- "0..*" PurchaseRequest : vehicle
+    Vehicle "1" <-- "0..1" Sale : vehicle
+    PurchaseRequest "1" <-- "0..1" Sale : request
+    IdentityUser "1" <-- "0..*" Sale : manager reference
 ```
 
 ## ER-модель
@@ -72,7 +90,7 @@ erDiagram
     VEHICLE ||--o{ PURCHASE_REQUEST : receives
     VEHICLE ||--o| SALE : sold_as
     PURCHASE_REQUEST ||--o| SALE : completes
-    MANAGER ||--o{ SALE : records
+    ASPNETUSERS ||--o{ SALE : records
 
     VEHICLE {
         int Id PK
@@ -93,22 +111,25 @@ erDiagram
         string Status
         bigint AgreedPriceKopecks
         datetime CreatedAtUtc
+        int Version
     }
     SALE {
         int Id PK
-        int VehicleId FK_UK
-        int PurchaseRequestId FK_UK
+        int VehicleId FK, UK
+        int PurchaseRequestId FK, UK
         bigint AmountKopecks
         datetime SoldAtUtc
         string ManagerId FK
     }
-    MANAGER {
+    ASPNETUSERS {
         string Id PK
-        string UserName UK
+        string UserName
     }
 ```
 
-Уникальные ограничения: `Vehicle.Vin` уникален после нормализации к верхнему регистру; `Sale.VehicleId` и `Sale.PurchaseRequestId` уникальны. Для заявок нужен частичный уникальный индекс на `VehicleId` для статуса Confirmed. Наличие другой заявки New не запрещает подтверждение первой. Все FK на автомобиль и заявку ограничивают удаление при наличии истории. Менеджер связывается с учётной записью Identity.
+Идентификаторы сущностей предметной области называются `Id` и хранятся как `int`. PostgreSQL выдаёт их при вставке. Для существующих маршрутов и связей выбран этот тип, переход на `Guid` потребовал бы миграции данных и всех внешних ключей. ASP.NET Core Identity по умолчанию использует строковый `Id`, который генерируется как текстовое представление GUID. `Sale.ManagerId` ссылается на `AspNetUsers.Id` через внешний ключ. Миграция сопоставляет прежние имена пользователей с идентификаторами и останавливается при неизвестном менеджере. Перед её применением к рабочей базе следует сделать резервную копию и проверить такие записи.
+
+`Vehicle.Vin` уникален после нормализации к верхнему регистру. `Sale.VehicleId` и `Sale.PurchaseRequestId` уникальны. Для заявок нужен частичный уникальный индекс на `VehicleId` для статуса Confirmed. Наличие другой заявки New не запрещает подтверждение первой. Внешние ключи на автомобиль и заявку ограничивают удаление при наличии истории.
 
 ## Состояния автомобиля и заявки
 

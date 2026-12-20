@@ -30,6 +30,11 @@ public sealed class PostgresStorageTests
     public async Task ResetDatabase()
     {
         await using var db = new AutoSalonDbContext(this.options!);
+        if (!await db.Users.AnyAsync(user => user.Id == "manager-1"))
+        {
+            db.Users.Add(new Microsoft.AspNetCore.Identity.IdentityUser { Id = "manager-1", UserName = "manager-1", NormalizedUserName = "MANAGER-1" });
+            await db.SaveChangesAsync();
+        }
         await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE \"Sales\", \"PurchaseRequests\", \"Vehicles\" RESTART IDENTITY CASCADE");
     }
 
@@ -46,7 +51,7 @@ public sealed class PostgresStorageTests
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync();
             vehicleId = vehicle.Id;
-            var request = PurchaseRequest.Create(vehicle.Id, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow);
+            var request = vehicle.RegisterPurchaseRequest("Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow);
             request.Confirm(vehicle);
             db.PurchaseRequests.Add(request);
             await db.SaveChangesAsync();
@@ -61,8 +66,11 @@ public sealed class PostgresStorageTests
 
         await using (var db = new AutoSalonDbContext(this.options!))
         {
-            db.PurchaseRequests.Add(PurchaseRequest.Create(999, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow));
-            Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            var error = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "PurchaseRequests" ("Version", "VehicleId", "CustomerName", "CustomerPhone", "CreatedAtUtc", "Status")
+                VALUES (0, 999, 'Проверка', '+7 000 000-00-00', {DateTimeOffset.UtcNow}, 'New')
+                """));
+            Assert.That(error!.SqlState, Is.EqualTo(PostgresErrorCodes.ForeignKeyViolation));
         }
 
         await using (var db = new AutoSalonDbContext(this.options!))
@@ -94,7 +102,7 @@ public sealed class PostgresStorageTests
             db.Vehicles.Add(secondVehicle);
             await db.SaveChangesAsync();
             secondVehicleId = secondVehicle.Id;
-            var secondRequest = PurchaseRequest.Create(secondVehicle.Id, "Вторая проверка", "+7 000 000-00-02", DateTimeOffset.UtcNow);
+            var secondRequest = secondVehicle.RegisterPurchaseRequest("Вторая проверка", "+7 000 000-00-02", DateTimeOffset.UtcNow);
             db.PurchaseRequests.Add(secondRequest);
             await db.SaveChangesAsync();
             secondRequestId = secondRequest.Id;
@@ -104,13 +112,13 @@ public sealed class PostgresStorageTests
         {
             var duplicateVehicleSale = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO "Sales" ("VehicleId", "PurchaseRequestId", "AmountKopecks", "SoldAtUtc", "ManagerId")
-                VALUES ({vehicleId}, {secondRequestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-2')
+                VALUES ({vehicleId}, {secondRequestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-1')
                 """));
             Assert.That(duplicateVehicleSale!.SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
 
             var duplicateRequestSale = Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO "Sales" ("VehicleId", "PurchaseRequestId", "AmountKopecks", "SoldAtUtc", "ManagerId")
-                VALUES ({secondVehicleId}, {requestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-2')
+                VALUES ({secondVehicleId}, {requestId}, 180000000, {DateTimeOffset.UtcNow}, 'manager-1')
                 """));
             Assert.That(duplicateRequestSale!.SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
         }
@@ -195,5 +203,5 @@ public sealed class PostgresStorageTests
     }
 
     private static Vehicle CreateVehicle(string vin) =>
-        Vehicle.Create(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
+        new Vehicle(vin, "Тест", "Автомобиль", 2024, 12_000, 180_000_000, 2026);
 }
