@@ -1620,3 +1620,12 @@ html[data-theme="light"] .theme-switcher .theme-moon { display: none; }
 .vehicle-photo-choice img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; }
 .vehicle-photo-choice span { display: flex; align-items: center; gap: 8px; }
 .vehicle-photo-choice input { width: auto; height: auto; }
+
+.footer .footer-disclaimer {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.6;
+}
