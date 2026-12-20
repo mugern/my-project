@@ -50,10 +50,10 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
 }
 
 public sealed record VehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks,
-    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc)
+    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc, string? Description)
 {
     public static VehicleDto From(Vehicle vehicle) => new(
         vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model, vehicle.Year,
         vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString(), vehicle.Powertrain, vehicle.Drive,
-        vehicle.Transmission, vehicle.EngineDisplacementCc);
+        vehicle.Transmission, vehicle.EngineDisplacementCc, vehicle.Description);
 }

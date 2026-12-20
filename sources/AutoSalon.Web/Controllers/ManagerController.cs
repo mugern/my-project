@@ -123,7 +123,7 @@ public sealed class ManagerController(
         return View(new EditVehicleModel
         {
             Id = vehicle.Id, Vin = vehicle.Vin, Brand = vehicle.Brand, VehicleModel = vehicle.Model,
-            Year = vehicle.Year, Mileage = vehicle.Mileage,
+            Year = vehicle.Year, Mileage = vehicle.Mileage, Description = vehicle.Description,
             Powertrain = vehicle.Powertrain == PowertrainType.None ? null : vehicle.Powertrain,
             Drive = vehicle.Drive == DrivetrainType.None ? null : vehicle.Drive,
             Transmission = vehicle.Transmission == TransmissionType.None ? null : vehicle.Transmission,
@@ -145,6 +145,7 @@ public sealed class ManagerController(
             var specifications = model.ToSpecifications();
             vehicle.ChangeDetails(model.Brand, model.VehicleModel, model.Year, model.Mileage, DateTime.UtcNow.Year);
             vehicle.ChangeSpecifications(specifications);
+            vehicle.ChangeDescription(model.Description);
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Данные автомобиля обновлены.";
             return RedirectToAction(nameof(VehicleCard), new { id });
@@ -176,6 +177,7 @@ public sealed class ManagerController(
         {
             var vehicle = new Vehicle(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
                 checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year, model.ToSpecifications());
+            vehicle.ChangeDescription(model.Description);
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync(cancellationToken);
             await photoStorage.SaveAsync(vehicle.Id, photos, cancellationToken);

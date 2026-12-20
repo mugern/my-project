@@ -56,17 +56,19 @@ public sealed class VehicleSpecificationsWebTests
         var create = await client.PostAsJsonAsync("/api/manager/vehicles", new
         {
             vin = "WVWZZZ1JZXW000004", brand = "Delta", model = "Test", year = 2024, mileage = 10,
-            priceRub = 100000, powertrain = "Diesel", drive = "AllWheel", transmission = "Robot", engineDisplacementCc = 1995,
+            priceRub = 100000, description = "Комплектация с подогревом", powertrain = "Diesel", drive = "AllWheel", transmission = "Robot", engineDisplacementCc = 1995,
         });
         Assert.That(create.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         using var created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
         var id = created.RootElement.GetProperty("id").GetInt32();
+        Assert.That(created.RootElement.GetProperty("description").GetString(), Is.EqualTo("Комплектация с подогревом"));
         var edit = await client.PutAsJsonAsync($"/api/manager/vehicles/{id}", new
         {
             brand = "Delta", model = "Test", year = 2024, mileage = 11,
-            powertrain = "Electric", drive = "Rear", transmission = "SingleSpeed", engineDisplacementCc = (int?)null,
+            description = "Обновлённое описание", powertrain = "Electric", drive = "Rear", transmission = "SingleSpeed", engineDisplacementCc = (int?)null,
         });
         Assert.That(edit.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That(WebUtility.HtmlDecode(await client.GetStringAsync($"/cars/{id}")), Does.Contain("Обновлённое описание"));
         var editForm = await client.GetStringAsync($"/manager/vehicles/{id}/edit");
         Assert.That(editForm, Does.Contain("name=\"Powertrain\""));
         Assert.That(editForm, Does.Contain("selected=\"selected\" value=\"Electric\""));

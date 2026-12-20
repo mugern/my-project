@@ -11,6 +11,7 @@ using AutoSalon.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 namespace AutoSalon.Web;
 
@@ -30,6 +31,22 @@ public partial class Program
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
         builder.Services.AddScoped<VehiclePhotoStorage>();
+        builder.Services.AddSingleton<ReviewDevice>();
+        builder.Services.AddScoped<ReviewReader>();
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("review-writes", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 60, Window = TimeSpan.FromMinutes(5), QueueLimit = 0, AutoReplenishment = true,
+                }));
+            options.AddPolicy("review-creation", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10, Window = TimeSpan.FromHours(1), QueueLimit = 0, AutoReplenishment = true,
+                }));
+        });
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")
             ?? Environment.GetEnvironmentVariable("ConnectionStrings__AutoSalon");
@@ -103,6 +120,7 @@ public partial class Program
                 await db.Database.EnsureCreatedAsync();
                 await SqliteIdentitySchema.EnsureCreatedAsync(db);
                 await SqliteVehicleSpecificationsSchema.EnsureCreatedAsync(db);
+                await SqliteReviewSchema.EnsureCreatedAsync(db);
             }
             if (app.Configuration.GetValue("Catalog:SeedDemo", app.Environment.IsDevelopment()))
             {
@@ -125,7 +143,7 @@ public partial class Program
 
         if (app.Configuration["Hosting:ProxyAddress"] is { Length: > 0 } proxy)
         {
-            var headers = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto };
+            var headers = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor };
             headers.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
             app.UseForwardedHeaders(headers);
         }
@@ -137,6 +155,8 @@ public partial class Program
         }
 
         app.UseStaticFiles();
+        app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 

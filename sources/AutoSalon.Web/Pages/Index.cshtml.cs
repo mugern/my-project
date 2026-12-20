@@ -8,7 +8,7 @@ using AutoSalon.Web.Services;
 
 namespace AutoSalon.Web.Pages;
 
-public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoStorage) : PageModel
+public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoStorage, ReviewDevice reviewDevice, ReviewReader reviews) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public long? PriceFrom { get; set; }
@@ -22,6 +22,7 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
     [BindProperty(SupportsGet = true)] public string? Sort { get; set; } = "newest";
     public IReadOnlyList<Vehicle> Vehicles { get; private set; } = [];
     public int TotalCount { get; private set; }
+    public ReviewSection Reviews { get; private set; } = ReviewSection.Empty;
     public IReadOnlyDictionary<int, string> PrimaryPhotoUrls { get; private set; } = new Dictionary<int, string>();
     public CatalogFilter Filter => new() { Search = Search, PriceFrom = PriceFrom, PriceTo = PriceTo, YearFrom = YearFrom, Sort = Sort ?? "newest" };
     public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || PriceFrom.HasValue || PriceTo.HasValue || YearFrom.HasValue ||
@@ -29,6 +30,9 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        var deviceHash = reviewDevice.GetOrCreate(this.HttpContext);
+        _ = int.TryParse(this.Request.Query["reviewPage"], out var reviewPage);
+        this.Reviews = await reviews.ReadAsync(deviceHash, Math.Max(1, reviewPage), cancellationToken);
         Sort ??= "newest";
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
         if (!ModelState.IsValid || !VehicleCatalogQuery.ValidSpecifications(Powertrain, Drive, Transmission, DisplacementFrom, DisplacementTo))

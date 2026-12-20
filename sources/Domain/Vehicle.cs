@@ -75,6 +75,20 @@ public sealed class Vehicle
     /// <summary>Получает модель автомобиля.</summary>
     public string Model { get; private set; } = null!;
 
+    /// <summary>Получает описание конкретного автомобиля.</summary>
+    public string? Description { get; private set; }
+
+    /// <summary>Обновляет необязательное описание автомобиля.</summary>
+    public void ChangeDescription(string? description)
+    {
+        if (this.Status is not (VehicleStatus.Available or VehicleStatus.Reserved))
+            throw new InvalidOperationException("Редактировать можно только доступный или забронированный автомобиль.");
+        var value = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (value?.Length > 2000) throw new ArgumentException("Описание не должно превышать 2000 символов.", nameof(description));
+        this.Description = value;
+        this.Version++;
+    }
+
     /// <summary>Получает год выпуска.</summary>
     public int Year { get; private set; }
 

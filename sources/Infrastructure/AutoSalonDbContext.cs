@@ -17,6 +17,12 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
     /// <summary>Получает оформленные продажи.</summary>
     public DbSet<Sale> Sales => this.Set<Sale>();
 
+    /// <summary>Отзывы посетителей.</summary>
+    public DbSet<CustomerReview> Reviews => this.Set<CustomerReview>();
+
+    /// <summary>Фотографии отзывов.</summary>
+    public DbSet<ReviewPhoto> ReviewPhotos => this.Set<ReviewPhoto>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,12 +36,14 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
                 table.HasCheckConstraint("CK_Vehicles_Powertrain_Range", "\"Powertrain\" BETWEEN 0 AND 8");
                 table.HasCheckConstraint("CK_Vehicles_Drive_Range", "\"Drive\" BETWEEN 0 AND 4");
                 table.HasCheckConstraint("CK_Vehicles_Transmission_Range", "\"Transmission\" BETWEEN 0 AND 6");
+                table.HasCheckConstraint("CK_Vehicles_Description_Length", "\"Description\" IS NULL OR length(\"Description\") <= 2000");
             });
             entity.HasKey(vehicle => vehicle.Id);
             entity.HasIndex(vehicle => vehicle.Vin).IsUnique();
             entity.Property(vehicle => vehicle.Vin).HasMaxLength(17).IsRequired();
             entity.Property(vehicle => vehicle.Brand).HasMaxLength(80).IsRequired();
             entity.Property(vehicle => vehicle.Model).HasMaxLength(120).IsRequired();
+            entity.Property(vehicle => vehicle.Description).HasMaxLength(2000);
             entity.Property(vehicle => vehicle.PriceKopecks).IsRequired();
             entity.Property(vehicle => vehicle.Powertrain).HasDefaultValue(PowertrainType.None);
             entity.Property(vehicle => vehicle.Drive).HasDefaultValue(DrivetrainType.None);
@@ -46,6 +54,34 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.HasIndex(vehicle => vehicle.EngineDisplacementCc);
             entity.Property(vehicle => vehicle.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(vehicle => vehicle.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<CustomerReview>(entity =>
+        {
+            entity.ToTable("Reviews", table =>
+            {
+                table.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" IS NULL OR \"Rating\" BETWEEN 1 AND 5");
+                table.HasCheckConstraint("CK_Reviews_Text", "\"Text\" IS NULL OR length(\"Text\") BETWEEN 1 AND 1000");
+            });
+            entity.HasKey(review => review.Id);
+            entity.Property(review => review.DeviceHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(review => review.DeviceHash).IsUnique();
+            entity.Property(review => review.RecoveryHash).HasMaxLength(64);
+            entity.HasIndex(review => review.RecoveryHash).IsUnique();
+            entity.HasIndex(review => review.CreatedAt);
+            entity.Property(review => review.Name).HasMaxLength(60);
+            entity.Property(review => review.Text).HasMaxLength(CustomerReview.MaximumTextLength);
+            entity.Property(review => review.Version).IsConcurrencyToken();
+            entity.HasMany(review => review.Photos).WithOne().HasForeignKey(photo => photo.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(review => review.Photos).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<ReviewPhoto>(entity =>
+        {
+            entity.ToTable("ReviewPhotos");
+            entity.HasKey(photo => photo.Id);
+            entity.Property(photo => photo.ContentType).HasMaxLength(20).IsRequired();
+            entity.Property(photo => photo.Content).IsRequired();
         });
 
         modelBuilder.Entity<PurchaseRequest>(entity =>
