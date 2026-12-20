@@ -1,6 +1,8 @@
 
 using Application.Abstractions;
+using Application.Requests;
 using Infrastructure;
+using Infrastructure.Requests;
 using Domain;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,7 @@ public class Program
         builder.Services.AddRazorPages();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock, SystemClock>();
+        builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
         var connectionString = builder.Configuration.GetConnectionString("AutoSalon")

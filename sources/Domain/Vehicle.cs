@@ -195,4 +195,15 @@ public sealed class Vehicle
         this.Version++;
         return request;
     }
+
+    /// <summary>Регистрирует обращение и обнаруживает параллельное резервирование автомобиля.</summary>
+    public void RegisterPurchaseRequest()
+    {
+        if (this.Status != VehicleStatus.Available)
+        {
+            throw new InvalidOperationException("Обращение можно подать только на доступный автомобиль.");
+        }
+
+        this.Version++;
+    }
 }
