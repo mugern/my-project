@@ -35,7 +35,7 @@ public sealed class CatalogController(AutoSalonDbContext db) : Controller
         }
         if (!ModelState.IsValid) return View("Request", model);
 
-        var request = PurchaseRequest.Create(vehicle.Id, model.CustomerName, model.CustomerPhone, DateTimeOffset.UtcNow);
+        var request = vehicle.RegisterPurchaseRequest(model.CustomerName, model.CustomerPhone, DateTimeOffset.UtcNow);
         db.PurchaseRequests.Add(request);
         await db.SaveChangesAsync(cancellationToken);
         model.RequestId = request.Id;
