@@ -1,0 +1,92 @@
+@model ReviewSection
+<section class="reviews-section" id="reviews">
+    <div class="section-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> ОПЫТ ПОКУПАТЕЛЕЙ</span><h2>Отзывы <span class="muted">о галерее</span></h2></div></div>
+    @if (TempData["ReviewNotice"] is string notice) { <div class="notice" role="status">@notice</div> }
+    @if (TempData["ReviewRecoveryCode"] is string code)
+    {
+        <div class="review-recovery-notice" role="status">
+            <strong>Сохраните код удаления</strong>
+            <p>Он понадобится для удаления отзыва, если cookie браузера потеряются. Код показывается один раз.</p>
+            <code>@code</code>
+        </div>
+    }
+    <div class="reviews-layout">
+        <div class="review-compose">
+            @if (!Model.HasSubmitted)
+            {
+                <h3>Оставить отзыв</h3>
+                <p class="review-hint">Один отзыв с устройства. Редактирование доступно в течение 7 дней, удаление доступно всегда.</p>
+                <form asp-controller="Reviews" asp-action="Create" method="post" enctype="multipart/form-data" class="review-form" data-review-form>
+                    <partial name="_ReviewFields" model="new ReviewFormFields(null)" />
+                    <div class="review-error" role="alert" data-review-error hidden></div>
+                    <partial name="_ReviewSubmit" model='"Опубликовать отзыв"' />
+                </form>
+            }
+            else
+            {
+                <h3>Ваш отзыв</h3>
+                <p class="review-hint">С этого браузера уже оставляли отзыв. Управление доступно в карточке опубликованного отзыва.</p>
+            }
+            <details class="review-recovery">
+                <summary>Удалить отзыв по коду</summary>
+                <form asp-controller="Reviews" asp-action="DeleteWithCode" method="post" class="review-form" data-review-form data-confirm="Удалить отзыв и фотографии?">
+                    <label for="review-recovery-code">Код удаления</label>
+                    <input id="review-recovery-code" name="code" type="password" maxlength="43" autocomplete="off" required />
+                    <div class="review-error" role="alert" data-review-error hidden></div>
+                    <button class="review-delete" type="submit">Удалить по коду</button>
+                </form>
+            </details>
+        </div>
+        <div class="review-list">
+            @if (Model.Items.Count == 0) { <div class="empty-state"><h3>Пока нет отзывов</h3><p>Поделитесь первым впечатлением о галерее.</p></div> }
+            @foreach (var review in Model.Items)
+            {
+                <article class="review-card">
+                    <div class="review-card-header">
+                        <div><h3>@review.Name @if (review.IsOwn) { <span class="review-own">Ваш отзыв</span> }</h3>
+                        <time datetime="@DateTimeOffset.FromUnixTimeSeconds(review.CreatedAt).ToString("O")">@DateTimeOffset.FromUnixTimeSeconds(review.CreatedAt).ToString("dd.MM.yyyy")</time></div>
+                        <span class="review-rating" aria-label="Оценка @review.Rating из 5">@for (var star = 1; star <= 5; star++) { <span aria-hidden="true" class="@(star <= review.Rating ? "filled" : "")">★</span> }</span>
+                    </div>
+                    <p class="review-text">@review.Text</p>
+                    @if (review.UpdatedAt.HasValue) { <span class="review-hint">Изменено @DateTimeOffset.FromUnixTimeSeconds(review.UpdatedAt.Value).ToString("dd.MM.yyyy")</span> }
+                    @if (review.PhotoIds.Count > 0)
+                    {
+                        <partial name="_ReviewGallery" model="review" />
+                    }
+                    @if (review.IsOwn)
+                    {
+                        <div class="review-actions">
+                            @if (review.CanEdit)
+                            {
+                                <details><summary>Редактировать</summary>
+                                    <form asp-controller="Reviews" asp-action="Edit" asp-route-id="@review.Id" method="post" enctype="multipart/form-data" class="review-form" data-review-form>
+                                        <input type="hidden" name="Version" value="@review.Version" />
+                                        <partial name="_ReviewFields" model="new ReviewFormFields(review)" />
+                                        <div class="review-error" role="alert" data-review-error hidden></div>
+                                        <partial name="_ReviewSubmit" model='"Сохранить"' />
+                                    </form>
+                                </details>
+                            }
+                            else { <span class="review-hint">Срок редактирования истёк</span> }
+                            <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@review.Id" method="post" data-review-form data-confirm="Удалить отзыв и фотографии?">
+                                <div class="review-error" role="alert" data-review-error hidden></div>
+                                <button class="review-delete" type="submit">Удалить</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            }
+            @if (Model.PageCount > 1)
+            {
+                <nav class="review-pagination" aria-label="Страницы отзывов">
+                    @if (Model.Page > 1) { <a href="/?reviewPage=@(Model.Page - 1)#reviews">← Назад</a> }
+                    <span>@Model.Page / @Model.PageCount</span>
+                    @if (Model.Page < Model.PageCount) { <a href="/?reviewPage=@(Model.Page + 1)#reviews">Далее →</a> }
+                </nav>
+            }
+        </div>
+    </div>
+</section>
+<partial name="_ReviewLightbox" />
+<script src="~/js/reviews.js" asp-append-version="true" defer></script>
+<script src="~/js/review-gallery.js" asp-append-version="true" defer></script>

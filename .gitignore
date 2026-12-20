@@ -6,6 +6,7 @@
 *.db
 *.db-shm
 *.db-wal
+sources/AutoSalon.Web/wwwroot/uploads/vehicles/
 .env
 ~$*
 TestResults/

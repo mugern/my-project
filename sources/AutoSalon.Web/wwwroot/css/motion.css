@@ -1,0 +1,268 @@
+/* Keep the gallery inside the page snapshot during a theme change. */
+:root.theme-reveal .detail-page .vehicle-gallery .detail-art { view-transition-name: none; }
+:root.theme-reveal * { transition-duration: 0s !important; transition-delay: 0s !important; }
+:root.theme-reveal::view-transition-group(root) { animation: none; }
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root.theme-reveal::view-transition-old(root) { z-index: 1; }
+:root.theme-reveal::view-transition-new(root) { z-index: 2; }
+/* Animate native mask dimensions instead of recalculating gradient stops.
+   The 50% anchor keeps the centre fixed as the mask grows. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.theme-reveal::view-transition-new(root) {
+    mask-image: radial-gradient(circle closest-side, #000 62%, #000e 71%, #0008 81%, #0002 91%, transparent 100%);
+    mask-repeat: no-repeat;
+    mask-position: var(--theme-origin);
+    animation: avenue-theme-circle 1.5s cubic-bezier(.36,.14,.56,.94) both;
+  }
+}
+@keyframes avenue-theme-circle {
+  from { mask-size: 0px 0px; }
+  to { mask-size: var(--theme-diameter) var(--theme-diameter); }
+}
+
+/* Motion is layered over the existing layout and both colour themes. */
+:root {
+  --motion-light: rgba(159, 178, 255, .28);
+  --motion-spot: rgba(196, 209, 255, .2);
+}
+:root[data-theme="light"] {
+  --motion-light: rgba(110, 125, 210, .16);
+  --motion-spot: rgba(255, 255, 255, .25);
+}
+
+/* Reserve three lines throughout so the controls never move. */
+.hero .hero-title {
+  display: grid;
+  justify-items: start;
+  --strike: #ff5575;
+}
+:root[data-theme="light"] .hero-title { --strike: #c73b59; }
+.hero .hero-title em::after { content: none; }
+.hero-underline {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: .16em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.hero-next { position: relative; white-space: nowrap; }
+.hero-next::after {
+  content: "";
+  position: absolute;
+  inset: 56% -2% auto;
+  height: max(3px, .055em);
+  border-radius: 100%;
+  background: linear-gradient(90deg, var(--strike) 65%, #a67dff);
+  transform: rotate(-2deg);
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-next { display: none; }
+}
+.hero-light-sweep, .motion-card-light, .motion-scroll-progress { pointer-events: none; }
+.hero-light-sweep { display: none; }
+.motion-card-light { display: none; }
+
+.motion-scroll-progress {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, #7185ff, #a599ff);
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: left center;
+}
+
+@keyframes avenue-rise {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes avenue-erase {
+  to { opacity: 0; transform: scaleY(.65); visibility: hidden; }
+}
+@keyframes avenue-close-gap {
+  to { transform: translateY(var(--line-shift)); }
+}
+@keyframes avenue-strike {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes avenue-light-sweep {
+  from { transform: translateX(-55%); }
+  to { transform: translateX(55%); }
+}
+
+@keyframes avenue-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes avenue-outline {
+  0%, 100% { opacity: 0; }
+  12%, 64% { opacity: .95; }
+}
+
+@keyframes avenue-details {
+  0%, 32% { opacity: 0; }
+  68%, 100% { opacity: .8; }
+}
+
+@keyframes avenue-roll {
+  from { opacity: 0; transform: perspective(160px) translateY(36%) rotateX(-62deg); }
+  to { opacity: 1; transform: perspective(160px) translateY(0) rotateX(0); }
+}
+
+@keyframes avenue-arrow {
+  40% { translate: 65% var(--arrow-y); opacity: 0; }
+  41% { translate: -65% calc(-1 * var(--arrow-y)); opacity: 0; }
+  100% { translate: 0 0; opacity: 1; }
+}
+
+@keyframes avenue-develop {
+  from { opacity: .28; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero .hero-copy { animation: none; }
+  .hero-visual .hero-photo {
+    animation: avenue-develop 1.8s ease-out backwards;
+  }
+  .hero-light-sweep .avenue-scan-trace {
+    clip-path: none;
+    animation: avenue-outline 3.8s ease-out both;
+  }
+  .hero-light-sweep .scan-outline {
+    stroke-dasharray: 1;
+    animation: avenue-draw 2.15s cubic-bezier(.45,0,.2,1) both;
+  }
+  .hero-light-sweep :is(.scan-detail, .scan-points) {
+    animation: avenue-details 2.3s ease both;
+  }
+  .detail-page .detail-copy > :is(h1, .detail-price, .spec-grid) {
+    animation: avenue-rise .48s cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  .detail-page .detail-price { animation-delay: .08s; }
+  .detail-page .spec-grid { animation-delay: .16s; }
+  .hero-title { --move-start: 3.95s; --move-duration: 1s; }
+  .hero-title-line { --line-shift: 50%; --enter: .06s; }
+  .hero-title em { --line-shift: -50%; --enter: .22s; }
+  .hero .hero-title :is(.hero-title-line, em) {
+    animation: avenue-rise .85s ease-out var(--enter) both,
+               avenue-close-gap var(--move-duration) cubic-bezier(.65,0,.2,1) var(--move-start) forwards;
+  }
+  .hero-underline path {
+    stroke-dasharray: 1;
+    animation: avenue-draw .85s cubic-bezier(.4,0,.2,1) calc(var(--move-start) + var(--move-duration)) both;
+  }
+  .hero-next {
+    animation: avenue-rise .85s ease-out .14s both, avenue-erase .65s ease-in 3.65s forwards;
+  }
+  .hero-next::after {
+    animation: avenue-strike .95s cubic-bezier(.45,0,.25,1) 1.85s both;
+  }
+  .hero .hero-copy > .eyebrow {
+    animation: avenue-rise .5s ease .02s both;
+  }
+  .hero .hero-copy > p {
+    animation: avenue-rise .65s cubic-bezier(.2,.7,.2,1) .26s both;
+  }
+  .hero .hero-ctas {
+    animation: avenue-rise .65s cubic-bezier(.2,.7,.2,1) .35s both;
+  }
+  .hero .hero-note {
+    animation: avenue-rise .65s cubic-bezier(.2,.7,.2,1) .43s both;
+  }
+
+  .hero-light-sweep {
+    display: block;
+    position: absolute;
+    inset: 0 0 42px;
+    z-index: 1;
+    overflow: hidden;
+    -webkit-mask-image: var(--hero-fade-x), var(--hero-fade-y);
+    mask-image: var(--hero-fade-x), var(--hero-fade-y);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .hero-light-sweep::before {
+    content: "";
+    position: absolute;
+    inset: -20% -45%;
+    background: linear-gradient(110deg, transparent 44%, var(--motion-light) 49%, transparent 54%);
+    animation: avenue-light-sweep 2.4s ease-in-out .8s both;
+  }
+  .scan-active .hero-light-sweep { visibility: hidden; }
+  .scan-active .hero-photo { opacity: 1 !important; }
+
+  .motion-pending { opacity: 0; translate: 0 22px; }
+  .motion-entered {
+    animation: avenue-rise .65s cubic-bezier(.2,.7,.2,1) var(--motion-delay, 0ms) both;
+  }
+  .motion-pending:focus-within { opacity: 1; translate: none; }
+
+  .catalog-section .section-heading:not(.motion-pending) .collection-count strong {
+    display: inline-block;
+    animation: avenue-roll .75s cubic-bezier(.2,.7,.2,1) .14s backwards;
+  }
+
+  .catalog-filters label { position: relative; }
+  .catalog-filters label::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--accent);
+    pointer-events: none;
+    transform: scaleX(0);
+    transition: transform .38s cubic-bezier(.2,.7,.2,1);
+  }
+  .catalog-filters label:focus-within { box-shadow: none; }
+  .catalog-filters label:focus-within::after { transform: scaleX(1); }
+
+  .hero-ctas a span, .filter-submit span, .detail-copy .button span {
+    display: inline-block;
+    --arrow-y: -45%;
+  }
+  .hero-ctas .button span { --arrow-y: 45%; }
+  :is(.hero-ctas a, .filter-submit, .detail-copy .button):is(:hover, :focus-visible) span {
+    animation: avenue-arrow .52s ease-in-out;
+  }
+  .manifesto-arrow, .car-card-foot a { transition: translate .3s ease; }
+  .manifesto-arrow:hover, .car-card-foot a:hover { translate: 3px -2px; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .motion-card-light {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: 0;
+    background: radial-gradient(circle at var(--card-light-x, 50%) var(--card-light-y, 50%), var(--motion-spot), transparent 75px);
+    transition: opacity .3s ease;
+  }
+  .car-image:hover .motion-card-light { opacity: 1; }
+  .car-image:hover .car-photo {
+    transform: scale(1.055);
+    translate: var(--card-shift-x, 0px) var(--card-shift-y, 0px);
+  }
+  .car-image .car-photo { transition: transform .45s cubic-bezier(.2,.7,.2,1), translate .3s ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-pending, .motion-entered { opacity: 1; translate: none; animation: none; }
+  .motion-scroll-progress { display: none; }
+}

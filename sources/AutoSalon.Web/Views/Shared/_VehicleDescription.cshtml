@@ -1,0 +1,4 @@
+@model VehicleEditorInput
+<label asp-for="Description"></label>
+<textarea asp-for="Description" maxlength="2000" rows="5" placeholder="Особенности комплектации, состояние и история автомобиля"></textarea>
+<span asp-validation-for="Description" class="field-error"></span>

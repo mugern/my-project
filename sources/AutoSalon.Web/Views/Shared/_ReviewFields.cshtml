@@ -1,0 +1,32 @@
+@model ReviewFormFields
+@{
+    var review = Model.Review;
+    var prefix = review is null ? "new" : $"review-{review.Id}";
+}
+<label for="@(prefix)-name">Имя <span class="review-hint">необязательно</span></label>
+<input id="@(prefix)-name" name="Name" value="@review?.Name" maxlength="60" placeholder="Как к вам обращаться" />
+<fieldset class="review-rating-field">
+    <legend>Оценка</legend>
+    <div class="review-stars">
+    @for (var rating = 1; rating <= 5; rating++)
+    {
+        <label><input type="radio" name="Rating" value="@rating" required checked="@(review?.Rating == rating)" /><span aria-hidden="true">★</span><span class="sr-only">@rating из 5</span></label>
+    }
+    </div>
+</fieldset>
+<label for="@(prefix)-text">Ваш отзыв</label>
+<textarea id="@(prefix)-text" name="Text" rows="5" maxlength="1000" required data-review-text placeholder="Расскажите о своём опыте">@review?.Text</textarea>
+<span class="review-hint review-counter" data-review-counter>До 1000 символов</span>
+@if (review is not null && review.PhotoIds.Count > 0)
+{
+    <fieldset class="review-existing-photos"><legend>Прикреплённые фотографии</legend>
+    @foreach (var photoId in review.PhotoIds)
+    {
+        <label><img src="/reviews/photos/@photoId" alt="Фотография отзыва" loading="lazy" /><span><input type="checkbox" name="RemovePhotoIds" value="@photoId" /> Удалить</span></label>
+    }
+    </fieldset>
+}
+<label for="@(prefix)-photos">Добавить фотографии <span class="review-hint">необязательно</span></label>
+<input id="@(prefix)-photos" name="Photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-review-photos />
+<span class="review-hint">До 5 фотографий всего, JPEG, PNG или WebP, до 5 МБ каждая.</span>
+<div class="review-photo-preview" data-review-preview></div>

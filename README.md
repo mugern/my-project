@@ -1,6 +1,76 @@
-# Автосалон
+# Автосалон AVENUE
 
-Курсовой проект по дисциплине «Проектирование информационных систем», ММУ.
-Веб-система учёта автомобилей, заявок, бронирования и продаж на C#.
+Фильтры, технические характеристики и обновление базы описаны в [документации](docs/vehicle-specifications.md).
 
-Автор и группа будут указаны после получения точных реквизитов студента.
+Веб-система для публикации автомобилей, приёма заявок покупателей, бронирования и учёта продаж. Интерфейс разработан на Razor Pages и ASP.NET Core MVC, серверная часть — на C#. Данные хранятся в SQLite при локальном запуске; PostgreSQL подключается строкой окружения.
+
+## Первый запуск на чистой машине
+
+Нужны Git и .NET 10 SDK. SQLite включена в приложение, поэтому отдельную СУБД устанавливать для локального запуска не требуется.
+
+```powershell
+git clone https://github.com/mugern/my-project.git
+cd my-project
+dotnet --list-sdks
+dotnet restore sources/AutoSalon.slnx
+dotnet build sources/AutoSalon.slnx -c Release --no-restore
+dotnet run --project sources/AutoSalon.Web
+```
+
+Приложение создаёт файл `autosalon.db` в текущем рабочем каталоге, таблицы Identity и две демонстрационные машины при первом запуске в среде Development. Откройте `http://localhost:5128`; интерактивная документация API доступна по `http://localhost:5128/swagger`, JSON OpenAPI — по `/openapi/v1.json`.
+
+## Локальная учётная запись менеджера
+
+Кабинет менеджера доступен по адресу `/manager/login`. Учётная запись создаётся только в Development из локальных User Secrets или переменных окружения. Чтобы настроить её без добавления пароля в репозиторий, выполните:
+
+```powershell
+dotnet user-secrets init --project sources/AutoSalon.Web
+dotnet user-secrets set "Manager:Username" "manager" --project sources/AutoSalon.Web
+dotnet user-secrets set "Manager:Password" "<локальный сложный пароль>" --project sources/AutoSalon.Web
+```
+
+Пароль должен содержать не менее 12 символов, цифру, строчную и заглавную буквы и специальный символ. Вместо User Secrets можно задать переменные окружения `Manager__Username` и `Manager__Password`.
+
+## Возможности
+
+- описание автомобиля при создании и редактировании, отзывы с оценкой и фотографиями;
+- каталог доступных автомобилей с поиском по марке и модели, фильтрами по цене и году, сортировкой;
+- карточка автомобиля и адаптивная форма заявки;
+- кабинет менеджера на ASP.NET Core Identity с ролью Manager, блокировкой после неудачных попыток и защитой форм от CSRF;
+- отдельный журнал продаж по адресу `/manager/sales`;
+- подтверждение заявки с фиксацией цены, отмена брони и оформление продажи;
+- журнал продаж, добавление автомобилей и изменение цены;
+- SQLite для запуска без отдельной СУБД и PostgreSQL через `ConnectionStrings__AutoSalon`;
+- API каталога `/api/vehicles` и защищённое управление `/api/manager`.
+
+## PostgreSQL
+
+После настройки PostgreSQL восстановите инструмент EF Core и примените миграции:
+
+```powershell
+dotnet tool restore
+$env:ConnectionStrings__AutoSalon = 'Host=localhost;Port=5432;Database=autosalon;Username=postgres;Password=<локальный пароль>'
+dotnet ef database update --project sources/Infrastructure --startup-project sources/AutoSalon.Web
+dotnet run --project sources/AutoSalon.Web
+```
+
+Перед запуском примените миграции, включая таблицы ASP.NET Identity. Доступ менеджера задаётся в локальных secrets или переменными окружения `Manager__Username` и `Manager__Password`; секреты не хранятся в исходном коде.
+
+## Структура
+
+- `sources/Domain` — бизнес-сущности и правила перехода состояний;
+- `sources/Infrastructure` — EF Core, SQLite/PostgreSQL и миграции;
+- `sources/AutoSalon.Web` — Razor Pages, MVC-контроллеры, API и оформление сайта;
+- `docs/site.md` — сценарии работы и структура веб-интерфейса;
+- `sources/tests` — доменные и интеграционные тесты;
+- `docs` и `coursework` — проектные материалы и отчёты курсовой работы.
+
+## Проверка
+
+```powershell
+dotnet restore sources/AutoSalon.slnx
+dotnet build sources/AutoSalon.slnx -c Release --no-restore
+dotnet test sources/AutoSalon.slnx -c Release --no-build --logger "console;verbosity=normal"
+```
+
+Тест с категорией `SQLite HTTP` поднимает тестовый экземпляр сайта на временной SQLite-базе и проходит сценарий покупателя и менеджера. Проверки категории `PostgreSQL` используют PostgreSQL 18 в GitHub Actions. Локально они пропускаются, если переменная `ConnectionStrings__PostgresTest` не задана.

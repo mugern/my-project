@@ -1,0 +1,29 @@
+<dialog class="review-lightbox" id="review-photo-dialog" aria-labelledby="review-lightbox-title">
+    <div class="review-lightbox-content">
+        <header class="review-lightbox-header">
+            <div><h2 id="review-lightbox-title">Фотографии отзыва</h2><p data-lightbox-name></p></div>
+            <div class="review-lightbox-tools">
+                <button type="button" data-lightbox-zoom aria-pressed="false" aria-label="Увеличить фотографию">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6m-3-3v6"/></svg>
+                </button>
+                <button type="button" data-lightbox-close aria-label="Закрыть просмотр" autofocus>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+        </header>
+        <div class="review-lightbox-stage" data-lightbox-stage>
+            <div class="review-lightbox-canvas">
+                <img data-lightbox-image alt="" draggable="false" />
+                <span class="review-lightbox-status" data-lightbox-status role="status" hidden></span>
+            </div>
+        </div>
+        <footer class="review-lightbox-footer">
+            <div class="review-lightbox-navigation" data-lightbox-navigation>
+                <button type="button" data-lightbox-prev aria-label="Предыдущая фотография">‹</button>
+                <span data-lightbox-count aria-live="polite"></span>
+                <button type="button" data-lightbox-next aria-label="Следующая фотография">›</button>
+            </div>
+            <div class="review-lightbox-thumbs" data-lightbox-thumbs aria-label="Выбор фотографии"></div>
+        </footer>
+    </div>
+</dialog>
