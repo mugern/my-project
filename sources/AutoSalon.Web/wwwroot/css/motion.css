@@ -80,6 +80,17 @@
   68%, 100% { opacity: .8; }
 }
 
+@keyframes avenue-roll {
+  from { opacity: 0; transform: perspective(160px) translateY(36%) rotateX(-62deg); }
+  to { opacity: 1; transform: perspective(160px) translateY(0) rotateX(0); }
+}
+
+@keyframes avenue-arrow {
+  40% { translate: 65% var(--arrow-y); opacity: 0; }
+  41% { translate: -65% calc(-1 * var(--arrow-y)); opacity: 0; }
+  100% { translate: 0 0; opacity: 1; }
+}
+
 @keyframes avenue-develop {
   from { opacity: .28; }
   to { opacity: 1; }
@@ -88,18 +99,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero .hero-copy { animation: none; }
   .hero-visual .hero-photo {
-    animation: avenue-develop 1.25s ease-out backwards;
+    animation: avenue-develop 1.8s ease-out backwards;
   }
   .hero-light-sweep .avenue-scan-trace {
     clip-path: none;
-    animation: avenue-outline 2.45s ease-out both;
+    animation: avenue-outline 3.8s ease-out both;
   }
   .hero-light-sweep .scan-outline {
     stroke-dasharray: 1;
-    animation: avenue-draw 1.4s cubic-bezier(.45,0,.2,1) both;
+    animation: avenue-draw 2.15s cubic-bezier(.45,0,.2,1) both;
   }
   .hero-light-sweep :is(.scan-detail, .scan-points) {
-    animation: avenue-details 1.5s ease both;
+    animation: avenue-details 2.3s ease both;
   }
   .detail-page .detail-copy > :is(h1, .detail-price, .spec-grid) {
     animation: avenue-rise .48s cubic-bezier(.2,.7,.2,1) backwards;
@@ -109,14 +120,14 @@
   .hero-title-line { --line-shift: 50%; --enter: .06s; }
   .hero-title em { --line-shift: -50%; --enter: .22s; }
   .hero .hero-title :is(.hero-title-line, em) {
-    animation: avenue-rise .6s ease-out var(--enter) both,
-               avenue-close-gap .62s cubic-bezier(.65,0,.2,1) 2.12s forwards;
+    animation: avenue-rise .85s ease-out var(--enter) both,
+               avenue-close-gap 1s cubic-bezier(.65,0,.2,1) 3.95s forwards;
   }
   .hero-next {
-    animation: avenue-rise .6s ease-out .14s both, avenue-erase .36s ease-in 1.98s forwards;
+    animation: avenue-rise .85s ease-out .14s both, avenue-erase .65s ease-in 3.65s forwards;
   }
   .hero-next::after {
-    animation: avenue-strike .46s cubic-bezier(.6,0,.15,1) 1.04s both;
+    animation: avenue-strike .95s cubic-bezier(.45,0,.25,1) 1.85s both;
   }
   .hero .hero-copy > .eyebrow {
     animation: avenue-rise .5s ease .02s both;
@@ -147,7 +158,7 @@
     position: absolute;
     inset: -20% -45%;
     background: linear-gradient(110deg, transparent 44%, var(--motion-light) 49%, transparent 54%);
-    animation: avenue-light-sweep 1.65s ease-in-out .55s both;
+    animation: avenue-light-sweep 2.4s ease-in-out .8s both;
   }
   .scan-active .hero-light-sweep { visibility: hidden; }
   .scan-active .hero-photo { opacity: 1 !important; }
@@ -158,10 +169,34 @@
   }
   .motion-pending:focus-within { opacity: 1; translate: none; }
 
-  .hero-ctas a span, .manifesto-arrow, .car-card-foot a {
-    transition: translate .25s ease;
+  .catalog-section .section-heading:not(.motion-pending) .collection-count strong {
+    display: inline-block;
+    animation: avenue-roll .75s cubic-bezier(.2,.7,.2,1) .14s backwards;
   }
-  .hero-ctas a:hover span, .hero-ctas a:focus-visible span,
+
+  .catalog-filters label { position: relative; }
+  .catalog-filters label::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--accent);
+    pointer-events: none;
+    transform: scaleX(0);
+    transition: transform .38s cubic-bezier(.2,.7,.2,1);
+  }
+  .catalog-filters label:focus-within { box-shadow: none; }
+  .catalog-filters label:focus-within::after { transform: scaleX(1); }
+
+  .hero-ctas a span, .filter-submit span, .detail-copy .button span {
+    display: inline-block;
+    --arrow-y: -45%;
+  }
+  .hero-ctas .button span { --arrow-y: 45%; }
+  :is(.hero-ctas a, .filter-submit, .detail-copy .button):is(:hover, :focus-visible) span {
+    animation: avenue-arrow .52s ease-in-out;
+  }
+  .manifesto-arrow, .car-card-foot a { transition: translate .3s ease; }
   .manifesto-arrow:hover, .car-card-foot a:hover { translate: 3px -2px; }
 }
 
