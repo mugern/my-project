@@ -59,11 +59,11 @@ public class Program
             {
                 var year = DateTime.UtcNow.Year;
                 db.Vehicles.AddRange(
-                    Vehicle.Create("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 2_190_000_00, year),
-                    Vehicle.Create("WBA8E9G50GNU00002", "BMW", "3 серии", year - 3, 38_500, 3_490_000_00, year),
-                    Vehicle.Create("XW8ZZZ61ZHG000003", "Toyota", "Camry", year - 1, 12_800, 4_150_000_00, year),
-                    Vehicle.Create("Z94CB41AAGR000004", "Kia", "Rio", year - 4, 56_000, 1_590_000_00, year),
-                    Vehicle.Create("SALWA2BN8HA000005", "Land Rover", "Range Rover Evoque", year - 2, 31_000, 5_890_000_00, year));
+                    new Vehicle("WVWZZZ1JZXW000001", "Volkswagen", "Golf", year - 2, 24_000, 2_190_000_00, year),
+                    new Vehicle("WBA8E9G50GNU00002", "BMW", "3 серии", year - 3, 38_500, 3_490_000_00, year),
+                    new Vehicle("XW8ZZZ61ZHG000003", "Toyota", "Camry", year - 1, 12_800, 4_150_000_00, year),
+                    new Vehicle("Z94CB41AAGR000004", "Kia", "Rio", year - 4, 56_000, 1_590_000_00, year),
+                    new Vehicle("SALWA2BN8HA000005", "Land Rover", "Range Rover Evoque", year - 2, 31_000, 5_890_000_00, year));
                 await db.SaveChangesAsync();
             }
         }
