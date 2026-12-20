@@ -113,23 +113,23 @@ public sealed class Vehicle
             throw new InvalidOperationException("Редактировать можно только доступный или забронированный автомобиль.");
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
-        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        var validatedBrand = new VehicleBrand(brand);
+        var validatedModel = new VehicleModel(model);
         if (year < 1886 || year > currentYear + 1)
         {
             throw new ArgumentOutOfRangeException(nameof(year));
         }
 
         ArgumentOutOfRangeException.ThrowIfNegative(mileage);
-        this.Brand = brand.Trim();
-        this.Model = model.Trim();
+        this.Brand = validatedBrand.Name;
+        this.Model = validatedModel.Name;
         this.Year = year;
         this.Mileage = mileage;
     }
 
     /// <summary>Резервирует доступный автомобиль.</summary>
     /// <exception cref="InvalidOperationException">Автомобиль недоступен для бронирования.</exception>
-    public void Reserve()
+    internal void Reserve()
     {
         if (this.Status != VehicleStatus.Available)
         {
@@ -141,7 +141,7 @@ public sealed class Vehicle
 
     /// <summary>Возвращает зарезервированный автомобиль в каталог.</summary>
     /// <exception cref="InvalidOperationException">У автомобиля нет брони.</exception>
-    public void ReleaseReservation()
+    internal void ReleaseReservation()
     {
         if (this.Status != VehicleStatus.Reserved)
         {
@@ -153,7 +153,7 @@ public sealed class Vehicle
 
     /// <summary>Помечает зарезервированный автомобиль проданным.</summary>
     /// <exception cref="InvalidOperationException">Автомобиль не забронирован.</exception>
-    public void MarkSold()
+    internal void MarkSold()
     {
         if (this.Status != VehicleStatus.Reserved)
         {
@@ -161,6 +161,10 @@ public sealed class Vehicle
         }
 
         this.Status = VehicleStatus.Sold;
+        foreach (var request in this.purchaseRequests.Where(request => request.Status == RequestStatus.New))
+        {
+            request.Cancel();
+        }
     }
 
     /// <summary>Регистрирует новую заявку на доступный автомобиль.</summary>

@@ -49,9 +49,9 @@ classDiagram
       +long? AgreedPriceKopecks
       +DateTimeOffset CreatedAtUtc
       +int Version
-      +Confirm(Vehicle vehicle)
-      +Cancel(Vehicle vehicle)
-      +CompleteSale(Vehicle vehicle)
+      +Confirm()
+      +Cancel()
+      +CompleteSale()
     }
     class Sale {
       +int Id
