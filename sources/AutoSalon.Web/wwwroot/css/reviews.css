@@ -26,7 +26,26 @@
     clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
 .review-stars label:has(input:checked), .review-stars label:has(~ label input:checked),
-.review-stars label:hover, .review-stars label:has(~ label:hover), .review-rating .filled { color: #b28a38; }
+.review-stars label:hover, .review-stars label:has(~ label:hover), .review-rating .filled {
+    color: #ffc43d;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0 0 4px #ffbd32b3, 0 0 12px #ffad3290;
+}
+.review-stars label, .review-rating span:not(.filled) {
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 1px #b58b42;
+}
+.review-stars label:has(input:checked), .review-stars label:has(~ label input:checked),
+.review-stars label:hover, .review-stars label:has(~ label:hover) { -webkit-text-stroke: 0; }
+:root[data-theme="light"] .review-stars label:has(input:checked),
+:root[data-theme="light"] .review-stars label:has(~ label input:checked),
+:root[data-theme="light"] .review-stars label:hover,
+:root[data-theme="light"] .review-stars label:has(~ label:hover),
+:root[data-theme="light"] .review-rating .filled {
+    color: #ffb800;
+    -webkit-text-stroke: .6px #9a5700;
+    text-shadow: 0 0 5px #ffad3260;
+}
 .review-form .button { justify-self: start; margin-top: 6px; }
 .review-submit { position: relative; justify-self: start; width: min(100%, 290px); margin-top: 6px; }
 .review-submit [hidden] { display: none !important; }
