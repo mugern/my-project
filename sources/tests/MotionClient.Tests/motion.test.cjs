@@ -26,6 +26,7 @@ function setup({ reduced = false, observerAvailable = true } = {}) {
                 getPropertyValue: name => properties.get(name),
             };
         }
+        querySelector() { return null; }
         matches() { return this.card; }
         contains(element) { return this === element; }
         getBoundingClientRect() { return { top: this.top, left: 0, width: 200, height: 100 }; }
@@ -80,7 +81,7 @@ test("reveals offscreen cards once and keeps visible content available", () => {
     const state = setup();
     assert.equal(state.visible.classList.contains("motion-pending"), false);
     assert.equal(state.card.classList.contains("motion-pending"), true);
-    state.observer.callback([{ target: state.card, isIntersecting: true }]);
+    state.observer.callback([{ target: state.card, boundingClientRect: { top: 600 }, isIntersecting: true }]);
     assert.equal(state.card.classList.contains("motion-pending"), false);
     assert.equal(state.card.classList.contains("motion-entered"), true);
     assert.equal(state.observer.observed.has(state.card), false);

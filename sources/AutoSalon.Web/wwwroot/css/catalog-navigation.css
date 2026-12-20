@@ -1,0 +1,18 @@
+/* Native navigation retains browser history and ordinary link behaviour. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .detail-page .vehicle-gallery .detail-art { view-transition-name: avenue-car; }
+  ::view-transition-group(avenue-car) {
+    animation-duration: .48s;
+    animation-timing-function: cubic-bezier(.22,.75,.2,1);
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  ::view-transition-old(avenue-car), ::view-transition-new(avenue-car) {
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Keep the two pages' headings from overlapping while the image travels. */
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+}

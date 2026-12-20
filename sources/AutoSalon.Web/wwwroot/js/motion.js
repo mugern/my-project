@@ -8,6 +8,9 @@
         const sweep = document.createElement("span");
         sweep.className = "hero-light-sweep";
         sweep.setAttribute("aria-hidden", "true");
+        // Reuse the scanner geometry so the outline follows the same crop on mobile.
+        const trace = hero.querySelector(".avenue-scan-trace");
+        if (trace) sweep.append(trace.cloneNode(true));
         hero.append(sweep);
     }
 
@@ -37,18 +40,47 @@
         });
         if (reducedMotion.matches || !("IntersectionObserver" in window)) return;
         observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) reveal(entry.target);
-            });
-        }, { rootMargin: "0px 0px -6% 0px", threshold: 0 });
+            let column = 0;
+            let row;
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                if (entry.target.matches(".car-card")) {
+                    const top = entry.boundingClientRect.top;
+                    if (row !== top) column = 0;
+                    row = top;
+                    entry.target.style.setProperty("--motion-delay", Math.min(column++, 3) * 80 + "ms");
+                }
+                reveal(entry.target);
+            }
+        }, { rootMargin: "0px 0px 48px 0px", threshold: 0 });
 
-        targets.forEach((element, index) => {
+        targets.forEach((element) => {
             if (element.getBoundingClientRect().top <= window.innerHeight + 12) return;
-            element.style.setProperty("--motion-delay", element.matches(".car-card") ? `${(index % 3) * 55}ms` : "0ms");
             element.classList.add("motion-pending");
             observer.observe(element);
         });
     };
+
+    // Only the selected car participates in the cross-document transition.
+    // Avoid capturing unrelated cards or keeping a name in the back-forward cache.
+    const sharePhoto = (transition, url) => {
+        if (!transition || reducedMotion.matches || !url) return;
+        const destination = new URL(url);
+        const photo = [...document.querySelectorAll(".car-image[href]")].find(link =>
+            link.origin === destination.origin && link.pathname === destination.pathname);
+        if (!photo) return;
+        const bounds = photo.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+        reveal(photo.closest(".car-card"), true);
+        photo.style.viewTransitionName = "avenue-car";
+        transition.finished.finally(() => photo.style.removeProperty("view-transition-name"));
+    };
+    if (hero) {
+        window.addEventListener("pageswap", event =>
+            sharePhoto(event.viewTransition, event.activation?.entry?.url));
+        window.addEventListener("pagereveal", event =>
+            sharePhoto(event.viewTransition, window.navigation?.activation?.from?.url));
+    }
 
     setupReveals();
     reducedMotion.addEventListener("change", setupReveals);
@@ -58,7 +90,7 @@
     window.addEventListener("hashchange", () => {
         if (!location.hash) return;
         const target = document.getElementById(location.hash.slice(1));
-        if (target) targets.filter((element) => element.contains(target) || target.contains(element))
+        if (target) targets.filter((element) => element.contains(target))
             .forEach((element) => reveal(element, true));
     });
 

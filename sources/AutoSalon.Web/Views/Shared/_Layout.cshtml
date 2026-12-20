@@ -13,6 +13,10 @@
     <link rel="stylesheet" href="~/css/review-gallery.css" asp-append-version="true" />
     <link id="light-theme-stylesheet" rel="stylesheet" href="~/css/light-theme.css" asp-append-version="true" media="(prefers-color-scheme: light)" />
     <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    @if (ViewContext.RouteData.Values["page"] as string is "/Index" or "/Cars/Details")
+    {
+        <link rel="stylesheet" href="~/css/catalog-navigation.css" asp-append-version="true" />
+    }
     <script src="~/js/theme.js" asp-append-version="true"></script>
     <noscript><style>.theme-switcher { display: none !important; }</style></noscript>
 </head>
