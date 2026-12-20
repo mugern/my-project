@@ -48,7 +48,7 @@ public sealed class ManagerApiController(AutoSalonDbContext db) : ControllerBase
         Vehicle vehicle;
         try
         {
-            vehicle = Vehicle.Create(input.Vin, input.Brand, input.Model, input.Year, input.Mileage,
+            vehicle = new Vehicle(input.Vin, input.Brand, input.Model, input.Year, input.Mileage,
                 checked((long)Math.Round(input.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException)
