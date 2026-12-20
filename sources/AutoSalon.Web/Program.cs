@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AutoSalon.Web;
 
-public class Program
+public partial class Program
 {
     public static async Task Main(string[] args)
     {
@@ -95,7 +95,7 @@ public class Program
                 await db.Database.EnsureCreatedAsync();
                 await SqliteIdentitySchema.EnsureCreatedAsync(db);
             }
-            if (app.Environment.IsDevelopment())
+            if (app.Configuration.GetValue("Catalog:SeedDemo", app.Environment.IsDevelopment()))
             {
                 var year = DateTime.UtcNow.Year;
                 var demoCars = new[]
