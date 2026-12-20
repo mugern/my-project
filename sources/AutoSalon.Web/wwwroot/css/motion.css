@@ -8,8 +8,28 @@
   --motion-spot: rgba(255, 255, 255, .25);
 }
 
-.hero-title-line { display: block; }
-.hero h1 em::after { top: 101%; }
+/* Reserve three lines throughout so the controls never move. */
+.hero .hero-title {
+  display: grid;
+  justify-items: start;
+  --strike: #ff5575;
+}
+:root[data-theme="light"] .hero-title { --strike: #c73b59; }
+.hero .hero-title em::after { content: none; }
+.hero-next { position: relative; white-space: nowrap; }
+.hero-next::after {
+  content: "";
+  position: absolute;
+  inset: 56% -2% auto;
+  height: max(3px, .055em);
+  border-radius: 100%;
+  background: linear-gradient(90deg, var(--strike) 65%, #a67dff);
+  transform: rotate(-2deg);
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-next { display: none; }
+}
 .hero-light-sweep, .motion-card-light, .motion-scroll-progress { pointer-events: none; }
 .hero-light-sweep { display: none; }
 .motion-card-light { display: none; }
@@ -29,7 +49,13 @@
   to { opacity: 1; translate: 0 0; }
 }
 
-@keyframes avenue-underline {
+@keyframes avenue-erase {
+  to { opacity: 0; transform: scaleY(.65); visibility: hidden; }
+}
+@keyframes avenue-close-gap {
+  to { transform: translateY(var(--line-shift)); }
+}
+@keyframes avenue-strike {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0); }
 }
@@ -80,14 +106,17 @@
   }
   .detail-page .detail-price { animation-delay: .08s; }
   .detail-page .spec-grid { animation-delay: .16s; }
-  .hero .hero-title-line {
-    animation: avenue-rise .65s cubic-bezier(.2,.7,.2,1) .06s both;
+  .hero-title-line { --line-shift: 50%; --enter: .06s; }
+  .hero-title em { --line-shift: -50%; --enter: .22s; }
+  .hero .hero-title :is(.hero-title-line, em) {
+    animation: avenue-rise .6s ease-out var(--enter) both,
+               avenue-close-gap .62s cubic-bezier(.65,0,.2,1) 2.12s forwards;
   }
-  .hero h1 em {
-    animation: avenue-rise .7s cubic-bezier(.2,.7,.2,1) .16s both;
+  .hero-next {
+    animation: avenue-rise .6s ease-out .14s both, avenue-erase .36s ease-in 1.98s forwards;
   }
-  .hero h1 em::after {
-    animation: avenue-underline .75s cubic-bezier(.2,.7,.2,1) .42s both;
+  .hero-next::after {
+    animation: avenue-strike .46s cubic-bezier(.6,0,.15,1) 1.04s both;
   }
   .hero .hero-copy > .eyebrow {
     animation: avenue-rise .5s ease .02s both;
