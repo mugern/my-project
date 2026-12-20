@@ -14,15 +14,28 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
     [BindProperty(SupportsGet = true)] public long? PriceFrom { get; set; }
     [BindProperty(SupportsGet = true)] public long? PriceTo { get; set; }
     [BindProperty(SupportsGet = true)] public int? YearFrom { get; set; }
-    [BindProperty(SupportsGet = true)] public string Sort { get; set; } = "newest";
+    [BindProperty(SupportsGet = true)] public PowertrainType? Powertrain { get; set; }
+    [BindProperty(SupportsGet = true)] public DrivetrainType? Drive { get; set; }
+    [BindProperty(SupportsGet = true)] public TransmissionType? Transmission { get; set; }
+    [BindProperty(SupportsGet = true)] public int? DisplacementFrom { get; set; }
+    [BindProperty(SupportsGet = true)] public int? DisplacementTo { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Sort { get; set; } = "newest";
     public IReadOnlyList<Vehicle> Vehicles { get; private set; } = [];
     public int TotalCount { get; private set; }
     public IReadOnlyDictionary<int, string> PrimaryPhotoUrls { get; private set; } = new Dictionary<int, string>();
-    public CatalogFilter Filter => new() { Search = Search, PriceFrom = PriceFrom, PriceTo = PriceTo, YearFrom = YearFrom, Sort = Sort };
+    public CatalogFilter Filter => new() { Search = Search, PriceFrom = PriceFrom, PriceTo = PriceTo, YearFrom = YearFrom, Sort = Sort ?? "newest" };
+    public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || PriceFrom.HasValue || PriceTo.HasValue || YearFrom.HasValue ||
+        Powertrain.HasValue || Drive.HasValue || Transmission.HasValue || DisplacementFrom.HasValue || DisplacementTo.HasValue || Sort != "newest";
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        Sort ??= "newest";
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
+        if (!ModelState.IsValid || !VehicleCatalogQuery.ValidSpecifications(Powertrain, Drive, Transmission, DisplacementFrom, DisplacementTo))
+        {
+            TempData["Notice"] = "Проверьте параметры технических характеристик и диапазон объёма двигателя.";
+            return;
+        }
         if (PriceFrom is < 0 or > 1_000_000_000 || PriceTo is < 0 or > 1_000_000_000 || PriceFrom > PriceTo)
         {
             TempData["Notice"] = "Укажите диапазон от 0 до 1 000 000 000 ₽. Начальная цена не должна превышать конечную.";
@@ -41,12 +54,8 @@ public sealed class IndexModel(AutoSalonDbContext db, VehiclePhotoStorage photoS
         if (PriceFrom is > 0) query = query.Where(vehicle => vehicle.PriceKopecks >= PriceFrom * 100);
         if (PriceTo is > 0) query = query.Where(vehicle => vehicle.PriceKopecks <= PriceTo * 100);
         if (YearFrom is > 1885) query = query.Where(vehicle => vehicle.Year >= YearFrom);
-        query = Sort switch
-        {
-            "price-up" => query.OrderBy(vehicle => vehicle.PriceKopecks),
-            "price-down" => query.OrderByDescending(vehicle => vehicle.PriceKopecks),
-            _ => query.OrderByDescending(vehicle => vehicle.Year).ThenBy(vehicle => vehicle.PriceKopecks)
-        };
+        query = VehicleCatalogQuery.FilterSpecifications(query, Powertrain, Drive, Transmission, DisplacementFrom, DisplacementTo);
+        query = VehicleCatalogQuery.Sort(query, Sort);
         Vehicles = await query.ToListAsync(cancellationToken);
         PrimaryPhotoUrls = Vehicles.ToDictionary(vehicle => vehicle.Id, vehicle =>
             photoStorage.GetGallery(vehicle)[0]);

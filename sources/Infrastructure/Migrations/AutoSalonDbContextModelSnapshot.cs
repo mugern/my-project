@@ -123,6 +123,14 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<int>("Drive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("EngineDisplacementCc")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Mileage")
                         .HasColumnType("integer");
 
@@ -131,6 +139,11 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<int>("Powertrain")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<long>("PriceKopecks")
                         .HasColumnType("bigint");
 
@@ -138,6 +151,11 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Transmission")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
@@ -153,12 +171,28 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Drive");
+
+                    b.HasIndex("EngineDisplacementCc");
+
+                    b.HasIndex("Powertrain");
+
+                    b.HasIndex("Transmission");
+
                     b.HasIndex("Vin")
                         .IsUnique();
 
                     b.ToTable("Vehicles", t =>
                         {
+                            t.HasCheckConstraint("CK_Vehicles_Drive_Range", "\"Drive\" BETWEEN 0 AND 4");
+
+                            t.HasCheckConstraint("CK_Vehicles_EngineDisplacementCc_Range", "\"EngineDisplacementCc\" IS NULL OR \"EngineDisplacementCc\" BETWEEN 50 AND 30000");
+
+                            t.HasCheckConstraint("CK_Vehicles_Powertrain_Range", "\"Powertrain\" BETWEEN 0 AND 8");
+
                             t.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0");
+
+                            t.HasCheckConstraint("CK_Vehicles_Transmission_Range", "\"Transmission\" BETWEEN 0 AND 6");
                         });
                 });
 

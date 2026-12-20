@@ -12,15 +12,24 @@
 <section class="catalog-section" id="catalog">
     <div class="section-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> НАША КОЛЛЕКЦИЯ</span><h1>Автомобили <span class="muted">в наличии</span></h1></div><div class="collection-count"><strong>@Model.TotalCount.ToString("00")</strong><span>НАЙДЕНО<br />АВТО</span></div></div>
     @if (TempData["Notice"] is string notice) { <div class="notice">@notice</div> }
-    <form method="get" asp-page="/Index" asp-fragment="catalog" class="filter-panel">
-        <label class="filter-search"><span>ПОИСК</span><input name="Search" value="@Model.Filter.Search" placeholder="Марка или модель" maxlength="120" /><b>⌕</b></label>
-        <label><span>ЦЕНА ОТ, ₽</span><input name="PriceFrom" type="number" min="0" max="1000000000" value="@Model.Filter.PriceFrom" placeholder="Любая" /></label>
-        <label><span>ЦЕНА ДО, ₽</span><input name="PriceTo" type="number" min="0" max="1000000000" value="@Model.Filter.PriceTo" placeholder="Без ограничений" /></label>
-        <label><span>ГОД ОТ</span><input name="YearFrom" type="number" min="1886" max="@DateTime.UtcNow.Year" value="@Model.Filter.YearFrom" placeholder="Любой" /></label>
-        <label><span>СОРТИРОВКА</span><select name="Sort"><option value="newest" selected="@(Model.Filter.Sort == "newest")">Сначала новые</option><option value="price-up" selected="@(Model.Filter.Sort == "price-up")">Сначала дешевле</option><option value="price-down" selected="@(Model.Filter.Sort == "price-down")">Сначала дороже</option></select></label>
-        <button class="filter-submit" type="submit" aria-label="Применить фильтры">↗</button>
+    <form method="get" asp-page="/Index" asp-fragment="catalog" class="filter-panel catalog-filters">
+        <label class="filter-search"><span>ПОИСК</span><input name="Search" value="@Model.Search" placeholder="Марка или модель" maxlength="120" /></label>
+        <label><span>ЦЕНА ОТ, ₽</span><input name="PriceFrom" type="number" min="0" max="1000000000" value="@Model.PriceFrom" placeholder="Любая" /></label>
+        <label><span>ЦЕНА ДО, ₽</span><input name="PriceTo" type="number" min="0" max="1000000000" value="@Model.PriceTo" placeholder="Без ограничений" /></label>
+        <label><span>ГОД ОТ</span><input name="YearFrom" type="number" min="1886" max="@DateTime.UtcNow.Year" value="@Model.YearFrom" placeholder="Любой" /></label>
+        <label><span>СИЛОВАЯ УСТАНОВКА</span><select asp-for="Powertrain" asp-items="VehicleSpecificationLabels.Powertrains"><option value="">Любая</option></select></label>
+        <label><span>ПРИВОД</span><select asp-for="Drive" asp-items="VehicleSpecificationLabels.Drives"><option value="">Любой</option></select></label>
+        <label><span>КОРОБКА ПЕРЕДАЧ</span><select asp-for="Transmission" asp-items="VehicleSpecificationLabels.Transmissions"><option value="">Любая</option></select></label>
+        <label><span>ОБЪЁМ ОТ, СМ³</span><input asp-for="DisplacementFrom" type="number" min="50" max="30000" placeholder="Любой" /></label>
+        <label><span>ОБЪЁМ ДО, СМ³</span><input asp-for="DisplacementTo" type="number" min="50" max="30000" placeholder="Без ограничений" /></label>
+        <label><span>СОРТИРОВКА</span><select asp-for="Sort">
+            <option value="newest">Сначала новые</option><option value="price-up">Сначала дешевле</option><option value="price-down">Сначала дороже</option>
+            <option value="volume-up">Объём по возрастанию</option><option value="volume-down">Объём по убыванию</option>
+            <option value="powertrain">По силовой установке</option><option value="drive">По приводу</option><option value="transmission">По коробке передач</option>
+        </select></label>
+        <button class="filter-submit" type="submit">Применить фильтры <span aria-hidden="true">↗</span></button>
     </form>
-    @if (Model.Vehicles.Count > 0 && (!string.IsNullOrWhiteSpace(Model.Search) || Model.YearFrom.HasValue || Model.PriceFrom.HasValue || Model.PriceTo.HasValue || Model.Sort != "newest"))
+    @if (Model.HasFilters)
     {
         <a class="filter-reset" href="/#catalog">Сбросить фильтры ×</a>
     }
@@ -28,7 +37,7 @@
     else {
         <div class="car-grid">
         @foreach (var car in Model.Vehicles) {
-            <article class="car-card"><a class="car-image" asp-page="/Cars/Details" asp-route-id="@car.Id"><img class="car-photo" src="@Model.PrimaryPhotoUrls[car.Id]" alt="@car.Brand @car.Model" loading="lazy" decoding="async" /><span class="image-number">AV / @car.Id.ToString("00")</span><span class="car-badge">В НАЛИЧИИ</span><span class="image-cta">ОТКРЫТЬ КАРТОЧКУ ↗</span></a><div class="car-info"><div><span class="car-year">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) КМ</span><h3><a asp-page="/Cars/Details" asp-route-id="@car.Id">@car.Brand <span>@car.Model</span></a></h3></div><div class="car-price">@Rub(car.PriceKopecks)</div></div><div class="car-card-foot"><span>Проверенная история</span><a asp-page="/Cars/Details" asp-route-id="@car.Id" aria-label="Подробнее о @car.Brand @car.Model">↗</a></div></article>
+            <article class="car-card"><a class="car-image" asp-page="/Cars/Details" asp-route-id="@car.Id"><img class="car-photo" src="@Model.PrimaryPhotoUrls[car.Id]" alt="@car.Brand @car.Model" loading="lazy" decoding="async" /><span class="image-number">AV / @car.Id.ToString("00")</span><span class="car-badge">В НАЛИЧИИ</span><span class="image-cta">ОТКРЫТЬ КАРТОЧКУ ↗</span></a><div class="car-info"><div><span class="car-year">@car.Year · @car.Mileage.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) КМ</span><h3><a asp-page="/Cars/Details" asp-route-id="@car.Id">@car.Brand <span>@car.Model</span></a></h3></div><div class="car-price">@Rub(car.PriceKopecks)</div></div><div class="car-spec-summary"><span>@VehicleSpecificationLabels.Powertrain(car.Powertrain)</span><span>@VehicleSpecificationLabels.Displacement(car)</span><span>@VehicleSpecificationLabels.Drive(car.Drive)</span><span>@VehicleSpecificationLabels.Transmission(car.Transmission)</span></div><div class="car-card-foot"><span>Проверенная история</span><a asp-page="/Cars/Details" asp-route-id="@car.Id" aria-label="Подробнее о @car.Brand @car.Model">↗</a></div></article>
         }
         </div>
     }

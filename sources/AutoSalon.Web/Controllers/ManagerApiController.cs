@@ -100,15 +100,14 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
         var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         return vehicle is null
             ? NotFound()
-            : Ok(new ManagerVehicleDto(vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model, vehicle.Year,
-                vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString()));
+            : Ok(ManagerVehicleDto.From(vehicle));
     }
 
     [HttpGet("vehicles")]
     public async Task<ActionResult<IReadOnlyList<ManagerVehicleDto>>> GetVehicles(CancellationToken cancellationToken)
     {
         var vehicles = await db.Vehicles.AsNoTracking().OrderBy(item => item.Brand).ThenBy(item => item.Model)
-            .Select(item => new ManagerVehicleDto(item.Id, item.Vin, item.Brand, item.Model, item.Year, item.Mileage, item.PriceKopecks, item.Status.ToString()))
+            .Select(item => ManagerVehicleDto.From(item))
             .ToListAsync(cancellationToken);
         return Ok(vehicles);
     }
@@ -131,7 +130,7 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
         try
         {
             vehicle = new Vehicle(input.Vin, input.Brand, input.Model, input.Year, input.Mileage,
-                checked((long)Math.Round(input.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
+                checked((long)Math.Round(input.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year, input.ToSpecifications());
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException)
         {
@@ -148,8 +147,7 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
             return Conflict(new { message = "Автомобиль с таким VIN уже существует." });
         }
 
-        var response = new ManagerVehicleDto(vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model,
-            vehicle.Year, vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString());
+        var response = ManagerVehicleDto.From(vehicle);
         return Created($"/api/manager/vehicles/{vehicle.Id}", response);
     }
 
@@ -160,7 +158,9 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
         if (vehicle is null) return NotFound();
         try
         {
+            var specifications = input.ToSpecifications();
             vehicle.ChangeDetails(input.Brand, input.Model, input.Year, input.Mileage, DateTime.UtcNow.Year);
+            vehicle.ChangeSpecifications(specifications);
             if (input.PriceRub.HasValue)
             {
                 vehicle.ChangePrice(checked((long)Math.Round(input.PriceRub.Value * 100m, MidpointRounding.AwayFromZero)));
@@ -179,11 +179,17 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
     }
 }
 
-public sealed record ManagerVehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks, string Status);
+public sealed record ManagerVehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks,
+    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc)
+{
+    public static ManagerVehicleDto From(Vehicle vehicle) => new(vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model,
+        vehicle.Year, vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString(), vehicle.Powertrain, vehicle.Drive,
+        vehicle.Transmission, vehicle.EngineDisplacementCc);
+}
 public sealed record ManagerRequestDto(int Id, int VehicleId, string Brand, string Model, string CustomerName, string CustomerPhone, DateTimeOffset CreatedAtUtc, string Status);
 public sealed record ManagerSaleDto(int SaleId, long AmountKopecks, int ClosedRequestCount);
 
-public sealed class CreateManagerVehicleInput
+public sealed class CreateManagerVehicleInput : VehicleSpecificationInput
 {
     [Required, StringLength(17, MinimumLength = 17)] public string Vin { get; set; } = string.Empty;
     [Required, StringLength(80)] public string Brand { get; set; } = string.Empty;
@@ -193,7 +199,7 @@ public sealed class CreateManagerVehicleInput
     [Range(typeof(decimal), "1", "1000000000")] public decimal PriceRub { get; set; }
 }
 
-public sealed class EditManagerVehicleInput
+public sealed class EditManagerVehicleInput : VehicleSpecificationInput
 {
     [Required, StringLength(80)] public string Brand { get; set; } = string.Empty;
     [Required, StringLength(120)] public string Model { get; set; } = string.Empty;

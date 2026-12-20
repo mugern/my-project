@@ -1,0 +1,16 @@
+@model VehicleSpecificationInput
+@using AutoSalon.Web.Services
+<label asp-for="Powertrain"></label>
+<select asp-for="Powertrain" asp-items="VehicleSpecificationLabels.Powertrains" data-powertrain-select>
+    <option value="">Выберите тип</option>
+</select>
+<span asp-validation-for="Powertrain" class="field-error"></span>
+<label asp-for="EngineDisplacementCc"></label>
+<input asp-for="EngineDisplacementCc" type="number" min="50" max="30000" step="1" placeholder="Например, 1998" data-engine-displacement />
+<span asp-validation-for="EngineDisplacementCc" class="field-error"></span>
+<label asp-for="Drive"></label>
+<select asp-for="Drive" asp-items="VehicleSpecificationLabels.Drives"><option value="">Выберите привод</option></select>
+<span asp-validation-for="Drive" class="field-error"></span>
+<label asp-for="Transmission"></label>
+<select asp-for="Transmission" asp-items="VehicleSpecificationLabels.Transmissions"><option value="">Выберите коробку</option></select>
+<span asp-validation-for="Transmission" class="field-error"></span>

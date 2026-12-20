@@ -1,0 +1,108 @@
+/* Light palette for AVENUE. Loaded according to the theme preference. */
+:root {
+  color-scheme: light;
+  --ink: #192238;
+  --muted: #536078;
+  --paper: #f5f7fc;
+  --line: #d7ddea;
+  --lime: #4359bc;
+  --accent: #4359bc;
+  --violet: #6848ac;
+  --forest: #e8edfb;
+  --panel: #ffffff;
+  --panel-raised: #eef1fa;
+  --selection-rule: #a9b5df;
+  --selection-name: #394d9d;
+  --selection-label: #536078;
+  --switch-bg: #f1f3fc;
+  --switch-border: #cdd4e7;
+  --switch-ink: #34447d;
+}
+body { background: var(--paper); color: var(--ink); }
+::selection { color: #17213d; background: #ccd5ff; }
+.topbar { background: #fff; border-bottom-color: var(--line); }
+.brand-sub, .availability, .footer-label, .copyright { color: var(--muted); }
+.brand-mark { color: #fff; background: radial-gradient(circle at 30% 23%, #7892ff, #4058c4 55%, #303b87); box-shadow: 0 0 12px #647bf42b; }
+.main-nav a, .phone { color: #39455f; }
+.main-nav a:hover, .phone:hover { color: var(--accent); }
+.manager-link, .menu-toggle { color: #35499e; background: #f2f4fc; border-color: #d5dbee; }
+.manager-link:hover, .menu-toggle:hover { border-color: var(--accent); }
+.hero { background: radial-gradient(ellipse at 79% 49%, #e0e7ff 0%, #edf1fc 37%, var(--paper) 74%); }
+.hero::before { opacity: .24; }
+.hero::after { background: var(--line); }
+.hero h1 em, .manifesto h2 em, .detail-copy h1 em, .form-aside h1 em,
+.success-page h1 em, .manager-header h1 em, .login-card h1 em { color: var(--accent); }
+.hero h1 em::after { background: linear-gradient(90deg, transparent, #c73b59 12%, #c73b59 73%, #7756c2 92%, transparent); box-shadow: 0 0 6px #c73b5944; }
+.hero .eyebrow, .eyebrow, .section-heading .eyebrow, .detail-copy .eyebrow,
+.hero-copy > p, .detail-intro, .form-aside > p, .manifesto > p,
+.hero-copy .hero-note, .muted, .collection-count span { color: var(--muted); }
+.note-number, .collection-count strong, .detail-price, .manager-stats strong { color: var(--accent); }
+.note-rule { background: #a7b0cb; }
+.hero .hero-photo { filter: brightness(.98) contrast(1.02) saturate(.95); }
+.hero-visual::before { background: radial-gradient(ellipse at 55% 52%, #8ba2ff38, transparent 68%); }
+.hero-visual::after { background: none; }
+.has-avenue-scanner .visual-caption { color: var(--muted); }
+.has-avenue-scanner .avenue-scan-toggle { color: #35499e; background: #f2f4ff; border-color: #bfc9ec; }
+.has-avenue-scanner .avenue-scan-toggle:hover,
+.has-avenue-scanner .avenue-scan-toggle[aria-pressed=true] { color: #304392; background: #e1e7ff; border-color: var(--accent); }
+.button-dark { background: #354bb2; color: #fff; border-color: #354bb2; }
+.button-dark:hover { background: #293d98; color: #fff; border-color: #293d98; }
+.text-link, .back-link, .car-card-foot a, .filter-reset { color: #35499e; border-color: #b8c2e0; }
+.text-link:hover, .back-link:hover, .car-card-foot a:hover { color: #243681; border-color: #7182cb; background-color: #e8edff; }
+.catalog-section, .detail-page, .form-page { background: var(--paper); }
+.manifesto { background: radial-gradient(ellipse at 12% 50%, #e3e8ff, transparent 52%), #eef1fb; border-color: var(--line); }
+.manifesto-mark, .manifesto-arrow, .collection-count { color: var(--accent); background: #edf0ff; border-color: #cbd4f0; }
+.collection-count, .filter-panel, .admin-table-wrap, .manager-shell .admin-table-wrap,
+.form-shell, .form-content, .login-card, .admin-form-card, .manager-vehicle-data-card,
+.customer-profile-card, .customer-car-card, .manager-stats { background: var(--panel); border-color: var(--line); color: var(--ink); }
+.filter-panel label, .car-card, .car-card:hover, .car-card-foot, .footer,
+.footer .copyright, .spec-grid, .spec-grid > div, .manager-vehicle-specs,
+.manager-vehicle-specs > div, .customer-meta, .customer-meta > div,
+.manager-stats > div, .manager-shell .manager-stats > div { border-color: var(--line); }
+.filter-panel label > span, .car-year, .car-card .car-year, .admin-table th,
+.spec-grid span, .manager-vehicle-specs dt, .customer-meta dt,
+.manager-shell .manager-stats span, .admin-table td small, .manager-vehicle-card-link small { color: var(--muted); }
+.filter-panel input, .filter-panel select { color: var(--ink); }
+.filter-panel select option { background: #fff; color: var(--ink); }
+.filter-submit { color: #fff; background: var(--accent); }
+.filter-submit:hover { background: #3449a8; }
+.catalog-section .car-image, .vehicle-gallery .detail-art { background: #e3e8f4; border-color: var(--line); }
+.car-info h3 span { color: #495671; }
+.car-price, .customer-phone-table, .customer-phone-large, .manager-vehicle-price-row > strong { color: #35499e; }
+.car-card-foot, .footer p, .footer > div:not(.footer-brand):not(.copyright) > a,
+.form-content p, .form-disclaimer, .input-hint, .form-aside-foot, .table-empty, .action-done { color: var(--muted); }
+.form-aside, .manager-login-page { background: radial-gradient(ellipse at 15% 90%, #dfe6ff, transparent 65%), #eef2fc; }
+.form-aside { border-color: var(--line); }
+.form-selected { color: var(--ink); background: transparent; border: 0; box-shadow: none; padding: 0; }
+.input-label, .admin-form-grid label, .admin-edit-form label, .remember-me { color: #303d57; }
+.form-content input:not([type=hidden]), .login-card input:not([type=hidden]):not([type=checkbox]),
+.admin-form-card input:not([type=hidden]):not([type=file]),
+.admin-edit-form input:not([type=hidden]):not([type=file]), .price-form input {
+  background: #fff; color: var(--ink); border-color: #cbd3e5;
+}
+input::placeholder { color: #68748c; }
+.field-error, .validation-summary { color: #a62e45; }
+.manager-nav a, .logout-button, .manager-edit-link, .price-form button, .action-confirm, .action-muted {
+  color: #344694; background: #eef1ff; border-color: #cbd4ef;
+}
+.manager-nav a:hover, .logout-button:hover, .manager-edit-link:hover,
+.price-form button:hover, .action-confirm:hover, .action-muted:hover { background: #dfe6ff; color: #24367e; border-color: #9cace0; }
+.admin-table th, .manager-shell .admin-table th { background: #eef1f9; color: var(--muted); border-color: var(--line); }
+.admin-table td, .manager-shell .admin-table td { color: var(--ink); border-color: var(--line); }
+.admin-table tbody tr:hover { background: #f0f3fc; }
+.status-pill, .status-new { color: #344694; background: transparent; border-color: #c7d1e8; }
+.status-confirmed { color: #5d398e; background: transparent; border-color: #d9c6e8; }
+.status-cancelled, .status-completed { color: #49556d; background: transparent; border-color: #ced6e4; }
+.empty-state, .notice { color: var(--ink); background: transparent; border-color: var(--line); }
+.notice { border-left-color: var(--selection-rule); }
+.success-mark { color: var(--ink); background: #edf1ff; border-color: #cbd4f0; }
+.detail-thumbnail { background: #e7eaf4; border-color: #cbd3e5; }
+.detail-thumbnail.is-active { border-color: var(--accent); }
+.footer { background: #edf1fa; border-color: var(--line); }
+.photo-upload-field .upload-preview { scrollbar-color: #8999dc #e4e9f5; }
+.photo-upload-field input[type=file] { color: var(--muted); }
+.photo-upload-field input::file-selector-button { color: #35499e; background: #edf1ff; border-color: #cbd4f0; }
+@media (max-width: 900px) {
+  .main-nav { background: #fff; border-color: var(--line); }
+  .main-nav a { border-color: var(--line); }
+}

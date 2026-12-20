@@ -23,13 +23,27 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<Vehicle>(entity =>
         {
-            entity.ToTable(table => table.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0"));
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0");
+                table.HasCheckConstraint("CK_Vehicles_EngineDisplacementCc_Range", "\"EngineDisplacementCc\" IS NULL OR \"EngineDisplacementCc\" BETWEEN 50 AND 30000");
+                table.HasCheckConstraint("CK_Vehicles_Powertrain_Range", "\"Powertrain\" BETWEEN 0 AND 8");
+                table.HasCheckConstraint("CK_Vehicles_Drive_Range", "\"Drive\" BETWEEN 0 AND 4");
+                table.HasCheckConstraint("CK_Vehicles_Transmission_Range", "\"Transmission\" BETWEEN 0 AND 6");
+            });
             entity.HasKey(vehicle => vehicle.Id);
             entity.HasIndex(vehicle => vehicle.Vin).IsUnique();
             entity.Property(vehicle => vehicle.Vin).HasMaxLength(17).IsRequired();
             entity.Property(vehicle => vehicle.Brand).HasMaxLength(80).IsRequired();
             entity.Property(vehicle => vehicle.Model).HasMaxLength(120).IsRequired();
             entity.Property(vehicle => vehicle.PriceKopecks).IsRequired();
+            entity.Property(vehicle => vehicle.Powertrain).HasDefaultValue(PowertrainType.None);
+            entity.Property(vehicle => vehicle.Drive).HasDefaultValue(DrivetrainType.None);
+            entity.Property(vehicle => vehicle.Transmission).HasDefaultValue(TransmissionType.None);
+            entity.HasIndex(vehicle => vehicle.Powertrain);
+            entity.HasIndex(vehicle => vehicle.Drive);
+            entity.HasIndex(vehicle => vehicle.Transmission);
+            entity.HasIndex(vehicle => vehicle.EngineDisplacementCc);
             entity.Property(vehicle => vehicle.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(vehicle => vehicle.Version).IsConcurrencyToken();
         });

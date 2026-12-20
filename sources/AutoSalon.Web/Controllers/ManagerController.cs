@@ -120,7 +120,15 @@ public sealed class ManagerController(
     {
         var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (vehicle is null) return NotFound();
-        return View(new EditVehicleModel { Id = vehicle.Id, Vin = vehicle.Vin, Brand = vehicle.Brand, VehicleModel = vehicle.Model, Year = vehicle.Year, Mileage = vehicle.Mileage });
+        return View(new EditVehicleModel
+        {
+            Id = vehicle.Id, Vin = vehicle.Vin, Brand = vehicle.Brand, VehicleModel = vehicle.Model,
+            Year = vehicle.Year, Mileage = vehicle.Mileage,
+            Powertrain = vehicle.Powertrain == PowertrainType.None ? null : vehicle.Powertrain,
+            Drive = vehicle.Drive == DrivetrainType.None ? null : vehicle.Drive,
+            Transmission = vehicle.Transmission == TransmissionType.None ? null : vehicle.Transmission,
+            EngineDisplacementCc = vehicle.EngineDisplacementCc,
+        });
     }
 
     [Authorize(Roles = "Manager"), HttpPost("vehicles/{id:int}/edit"), ValidateAntiForgeryToken]
@@ -134,7 +142,9 @@ public sealed class ManagerController(
         if (!ModelState.IsValid) return View(model);
         try
         {
+            var specifications = model.ToSpecifications();
             vehicle.ChangeDetails(model.Brand, model.VehicleModel, model.Year, model.Mileage, DateTime.UtcNow.Year);
+            vehicle.ChangeSpecifications(specifications);
             await db.SaveChangesAsync(cancellationToken);
             TempData["ManagerNotice"] = "Данные автомобиля обновлены.";
             return RedirectToAction(nameof(VehicleCard), new { id });
@@ -165,7 +175,7 @@ public sealed class ManagerController(
         try
         {
             var vehicle = new Vehicle(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
-                checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
+                checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year, model.ToSpecifications());
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync(cancellationToken);
             await photoStorage.SaveAsync(vehicle.Id, photos, cancellationToken);

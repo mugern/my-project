@@ -35,6 +35,14 @@ public sealed class Vehicle
         this.ChangeDetails(brand, model, year, mileage, currentYear);
     }
 
+    /// <summary>Добавляет автомобиль с указанными техническими характеристиками.</summary>
+    public Vehicle(string vin, string brand, string model, int year, int mileage, long priceKopecks,
+        int currentYear, VehicleSpecifications specifications)
+        : this(vin, brand, model, year, mileage, priceKopecks, currentYear)
+    {
+        this.ChangeSpecifications(specifications);
+    }
+
     /// <summary>Получает ключ автомобиля в каталоге.</summary>
     public int Id { get; private set; }
 
@@ -72,6 +80,32 @@ public sealed class Vehicle
 
     /// <summary>Получает пробег в километрах.</summary>
     public int Mileage { get; private set; }
+
+    /// <summary>Получает тип силовой установки.</summary>
+    public PowertrainType Powertrain { get; private set; }
+
+    /// <summary>Получает тип привода.</summary>
+    public DrivetrainType Drive { get; private set; }
+
+    /// <summary>Получает тип коробки передач.</summary>
+    public TransmissionType Transmission { get; private set; }
+
+    /// <summary>Получает рабочий объём ДВС в см³, если он указан.</summary>
+    public int? EngineDisplacementCc { get; private set; }
+
+    /// <summary>Обновляет технические характеристики автомобиля.</summary>
+    public void ChangeSpecifications(VehicleSpecifications specifications)
+    {
+        ArgumentNullException.ThrowIfNull(specifications);
+        if (this.Status is not (VehicleStatus.Available or VehicleStatus.Reserved))
+            throw new InvalidOperationException("Редактировать можно только доступный или забронированный автомобиль.");
+
+        this.Powertrain = specifications.Powertrain;
+        this.Drive = specifications.Drive;
+        this.Transmission = specifications.Transmission;
+        this.EngineDisplacementCc = specifications.EngineDisplacementCc;
+        this.Version++;
+    }
 
     /// <summary>Получает цену в копейках.</summary>
     public long PriceKopecks

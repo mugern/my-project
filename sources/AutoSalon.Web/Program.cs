@@ -10,6 +10,7 @@ using Domain;
 using AutoSalon.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace AutoSalon.Web;
 
@@ -21,7 +22,8 @@ public partial class Program
         builder.Logging.ClearProviders();
         builder.Logging.AddConsole();
 
-        builder.Services.AddControllersWithViews();
+        builder.Services.AddControllersWithViews().AddJsonOptions(options =>
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddRazorPages();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IClock, SystemClock>();
@@ -100,12 +102,16 @@ public partial class Program
             {
                 await db.Database.EnsureCreatedAsync();
                 await SqliteIdentitySchema.EnsureCreatedAsync(db);
+                await SqliteVehicleSpecificationsSchema.EnsureCreatedAsync(db);
             }
-            if (app.Configuration.GetValue("Catalog:SeedDemo", app.Environment.IsDevelopment())
-                && !await db.Vehicles.AnyAsync())
+            if (app.Configuration.GetValue("Catalog:SeedDemo", app.Environment.IsDevelopment()))
             {
-                db.Vehicles.AddRange(DemoCatalog.CreateVehicles());
-                await db.SaveChangesAsync();
+                if (!await db.Vehicles.AnyAsync())
+                {
+                    db.Vehicles.AddRange(DemoCatalog.CreateVehicles());
+                    await db.SaveChangesAsync();
+                }
+                await DemoCatalog.FillMissingSpecificationsAsync(db);
             }
         }
 

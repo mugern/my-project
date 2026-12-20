@@ -18,7 +18,7 @@ public sealed class ManagerLoginModel
     public bool RememberMe { get; set; }
 }
 
-public sealed class NewVehicleModel
+public sealed class NewVehicleModel : VehicleSpecificationInput
 {
     [Required, StringLength(17, MinimumLength = 17)]
     [Display(Name = "VIN")]
@@ -48,7 +48,7 @@ public sealed class NewVehicleModel
     public List<IFormFile> Photos { get; set; } = [];
 }
 
-public sealed class EditVehicleModel
+public sealed class EditVehicleModel : VehicleSpecificationInput
 {
     public int Id { get; set; }
     public string Vin { get; set; } = string.Empty;

@@ -3,18 +3,29 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f7f4" />
+    <meta name="theme-color" content="#090a0d" />
     <title>@ViewData["Title"] — AVENUE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link id="light-theme-stylesheet" rel="stylesheet" href="~/css/light-theme.css" asp-append-version="true" media="(prefers-color-scheme: light)" />
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <noscript><style>.theme-switcher { display: none !important; }</style></noscript>
 </head>
 <body>
     <header class="topbar">
         <a class="brand" asp-page="/Index" aria-label="AVENUE — главная"><span class="brand-mark">A</span><span>AVENUE<span class="brand-sub">AUTO GALLERY</span></span></a>
         <nav id="navigation" class="main-nav"><a href="/#catalog">Автомобили</a><a href="/#about">О галерее</a><a href="/#contacts">Контакты</a></nav>
-        <div class="top-actions"><span class="availability"><i></i> Работаем сегодня</span><a class="phone" href="tel:+74951234567">+7 495 123-45-67</a><a class="manager-link" href="/manager" aria-label="Кабинет менеджера">↗</a></div>
+        <div class="top-actions"><span class="availability"><i></i> Работаем сегодня</span><a class="phone" href="tel:+74951234567">+7 495 123-45-67</a><label class="theme-switcher">
+            <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+            <select id="theme-choice" aria-label="Тема оформления">
+                <option value="system">Системная</option>
+                <option value="light">Светлая</option>
+                <option value="dark">Тёмная</option>
+            </select>
+        </label><a class="manager-link" href="/manager" aria-label="Кабинет менеджера">↗</a></div>
         <button class="menu-toggle" aria-label="Открыть меню" type="button" aria-expanded="false" aria-controls="navigation">☰</button>
     </header>
     <main>@RenderBody()</main>

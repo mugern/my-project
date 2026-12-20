@@ -2,6 +2,7 @@ using Domain;
 using Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using AutoSalon.Web.Services;
 
 namespace AutoSalon.Web.Controllers;
 
@@ -15,8 +16,16 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
         [FromQuery] long? priceFrom,
         [FromQuery] long? priceTo,
         [FromQuery] string? sort,
+        [FromQuery] PowertrainType? powertrain,
+        [FromQuery] DrivetrainType? drive,
+        [FromQuery] TransmissionType? transmission,
+        [FromQuery] int? displacementFrom,
+        [FromQuery] int? displacementTo,
         CancellationToken cancellationToken)
     {
+        if (!VehicleCatalogQuery.ValidSpecifications(powertrain, drive, transmission, displacementFrom, displacementTo) ||
+            priceFrom is < 0 or > 1_000_000_000 || priceTo is < 0 or > 1_000_000_000 || priceFrom > priceTo)
+            return BadRequest(new { message = "Проверьте параметры фильтра." });
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
         if (!string.IsNullOrWhiteSpace(brand))
         {
@@ -25,12 +34,8 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
         }
         if (priceFrom is > 0) query = query.Where(vehicle => vehicle.PriceKopecks >= priceFrom * 100);
         if (priceTo is > 0) query = query.Where(vehicle => vehicle.PriceKopecks <= priceTo * 100);
-        query = sort switch
-        {
-            "price-asc" => query.OrderBy(vehicle => vehicle.PriceKopecks),
-            "price-desc" => query.OrderByDescending(vehicle => vehicle.PriceKopecks),
-            _ => query.OrderBy(vehicle => vehicle.Brand).ThenBy(vehicle => vehicle.Model)
-        };
+        query = VehicleCatalogQuery.FilterSpecifications(query, powertrain, drive, transmission, displacementFrom, displacementTo);
+        query = VehicleCatalogQuery.Sort(query, sort ?? "brand");
 
         var vehicles = await query.Select(vehicle => VehicleDto.From(vehicle)).ToListAsync(cancellationToken);
         return Ok(vehicles);
@@ -44,9 +49,11 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
     }
 }
 
-public sealed record VehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks, string Status)
+public sealed record VehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks,
+    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc)
 {
     public static VehicleDto From(Vehicle vehicle) => new(
         vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model, vehicle.Year,
-        vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString());
+        vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString(), vehicle.Powertrain, vehicle.Drive,
+        vehicle.Transmission, vehicle.EngineDisplacementCc);
 }
