@@ -30,7 +30,7 @@ public sealed class PurchaseRequestSubmissionService(AutoSalonDbContext db, IClo
             return new PurchaseRequestSubmissionResult(PurchaseRequestSubmissionStatus.VehicleUnavailable);
         }
 
-        var request = PurchaseRequest.Create(vehicle.Id, customerName, customerPhone, clock.UtcNow);
+        var request = vehicle.RegisterPurchaseRequest(customerName, customerPhone, clock.UtcNow);
         db.PurchaseRequests.Add(request);
         try
         {

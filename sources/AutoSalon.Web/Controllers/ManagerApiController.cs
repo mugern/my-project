@@ -17,7 +17,9 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
     [HttpPost("requests/{id:int}/sell")]
     public async Task<ActionResult<ManagerSaleDto>> SellRequest(int id, CancellationToken cancellationToken)
     {
-        var result = await saleCompletion.CompleteAsync(id, User.Identity?.Name ?? "manager", cancellationToken);
+        var managerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(managerId)) return Unauthorized();
+        var result = await saleCompletion.CompleteAsync(id, managerId, cancellationToken);
         return result.Status switch
         {
             PurchaseSaleCompletionStatus.Completed => CreatedAtAction(nameof(GetSale), new { id = result.SaleId },
@@ -128,7 +130,7 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
         Vehicle vehicle;
         try
         {
-            vehicle = Vehicle.Create(input.Vin, input.Brand, input.Model, input.Year, input.Mileage,
+            vehicle = new Vehicle(input.Vin, input.Brand, input.Model, input.Year, input.Mileage,
                 checked((long)Math.Round(input.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException)

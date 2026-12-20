@@ -118,7 +118,7 @@ public sealed class ManagerController(
         if (!ModelState.IsValid) return View(model);
         try
         {
-            var vehicle = Vehicle.Create(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
+            var vehicle = new Vehicle(model.Vin, model.Brand, model.VehicleModel, model.Year, model.Mileage,
                 checked((long)Math.Round(model.PriceRub * 100m, MidpointRounding.AwayFromZero)), DateTime.UtcNow.Year);
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync(cancellationToken);
@@ -197,7 +197,9 @@ public sealed class ManagerController(
     [Authorize(Roles = "Manager"), HttpPost("requests/{id:int}/sell"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Sell(int id, CancellationToken cancellationToken)
     {
-        var result = await saleCompletion.CompleteAsync(id, User.Identity?.Name ?? "manager", cancellationToken);
+        var managerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(managerId)) return Challenge();
+        var result = await saleCompletion.CompleteAsync(id, managerId, cancellationToken);
         switch (result.Status)
         {
             case PurchaseSaleCompletionStatus.RequestNotFound:
