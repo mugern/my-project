@@ -33,6 +33,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             {
                 table.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0");
                 table.HasCheckConstraint("CK_Vehicles_EngineDisplacementCc_Range", "\"EngineDisplacementCc\" IS NULL OR \"EngineDisplacementCc\" BETWEEN 50 AND 30000");
+                table.HasCheckConstraint("CK_Vehicles_Horsepower_Range", "\"Horsepower\" IS NULL OR \"Horsepower\" BETWEEN 1 AND 10000");
                 table.HasCheckConstraint("CK_Vehicles_Powertrain_Range", "\"Powertrain\" BETWEEN 0 AND 8");
                 table.HasCheckConstraint("CK_Vehicles_Drive_Range", "\"Drive\" BETWEEN 0 AND 4");
                 table.HasCheckConstraint("CK_Vehicles_Transmission_Range", "\"Transmission\" BETWEEN 0 AND 6");
@@ -52,6 +53,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.HasIndex(vehicle => vehicle.Drive);
             entity.HasIndex(vehicle => vehicle.Transmission);
             entity.HasIndex(vehicle => vehicle.EngineDisplacementCc);
+            entity.HasIndex(vehicle => vehicle.Horsepower);
             entity.Property(vehicle => vehicle.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(vehicle => vehicle.Version).IsConcurrencyToken();
         });

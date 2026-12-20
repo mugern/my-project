@@ -8,6 +8,9 @@
 <label asp-for="EngineDisplacementCc"></label>
 <input asp-for="EngineDisplacementCc" type="number" min="50" max="30000" step="1" placeholder="Например, 1998" data-engine-displacement />
 <span asp-validation-for="EngineDisplacementCc" class="field-error"></span>
+<label asp-for="Horsepower"></label>
+<input asp-for="Horsepower" type="number" min="1" max="10000" step="1" placeholder="Например, 150" required />
+<span asp-validation-for="Horsepower" class="field-error"></span>
 <label asp-for="Drive"></label>
 <select asp-for="Drive" asp-items="VehicleSpecificationLabels.Drives"><option value="">Выберите привод</option></select>
 <span asp-validation-for="Drive" class="field-error"></span>

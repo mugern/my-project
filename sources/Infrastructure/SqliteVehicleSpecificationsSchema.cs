@@ -12,6 +12,7 @@ public static class SqliteVehicleSpecificationsSchema
         ("Drive", "INTEGER NOT NULL DEFAULT 0 CHECK (\"Drive\" BETWEEN 0 AND 4)"),
         ("Transmission", "INTEGER NOT NULL DEFAULT 0 CHECK (\"Transmission\" BETWEEN 0 AND 6)"),
         ("EngineDisplacementCc", "INTEGER NULL CHECK (\"EngineDisplacementCc\" IS NULL OR \"EngineDisplacementCc\" BETWEEN 50 AND 30000)"),
+        ("Horsepower", "INTEGER NULL CHECK (\"Horsepower\" IS NULL OR \"Horsepower\" BETWEEN 1 AND 10000)"),
     ];
 
     /// <summary>Добавляет отсутствующие столбцы и индексы. Старые значения остаются неуказанными.</summary>

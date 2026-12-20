@@ -5,6 +5,27 @@ namespace Domain.Tests;
 public sealed class VehicleSpecificationsTests
 {
     [Test]
+    public void Horsepower_IsStoredAndUpdated()
+    {
+        var vehicle = new Vehicle("WVWZZZ1JZXW000001", "Test", "Model", 2024, 0, 100, 2026);
+        vehicle.ChangeSpecifications(new VehicleSpecifications(PowertrainType.Petrol, DrivetrainType.Front,
+            TransmissionType.Automatic, 1500, 150));
+        Assert.That(vehicle.Horsepower, Is.EqualTo(150));
+        vehicle.ChangeSpecifications(new VehicleSpecifications(PowertrainType.Electric, DrivetrainType.Rear,
+            TransmissionType.SingleSpeed, null, 220));
+        Assert.That(vehicle.Horsepower, Is.EqualTo(220));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(10001)]
+    public void InvalidHorsepower_IsRejected(int horsepower)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleSpecifications(
+            PowertrainType.Petrol, DrivetrainType.Front, TransmissionType.Automatic, 1500, horsepower));
+    }
+
+    [Test]
     public void Hybrid_RequiresDisplacementAndUpdatesVehicle()
     {
         var vehicle = new Vehicle("WVWZZZ1JZXW000001", "Toyota", "Camry", 2025, 12000, 100, 2026);

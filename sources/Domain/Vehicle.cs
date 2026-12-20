@@ -107,6 +107,9 @@ public sealed class Vehicle
     /// <summary>Получает рабочий объём ДВС в см³, если он указан.</summary>
     public int? EngineDisplacementCc { get; private set; }
 
+    /// <summary>Получает мощность силовой установки в лошадиных силах, если она указана.</summary>
+    public int? Horsepower { get; private set; }
+
     /// <summary>Обновляет технические характеристики автомобиля.</summary>
     public void ChangeSpecifications(VehicleSpecifications specifications)
     {
@@ -118,6 +121,7 @@ public sealed class Vehicle
         this.Drive = specifications.Drive;
         this.Transmission = specifications.Transmission;
         this.EngineDisplacementCc = specifications.EngineDisplacementCc;
+        this.Horsepower = specifications.Horsepower;
         this.Version++;
     }
 

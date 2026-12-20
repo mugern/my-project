@@ -21,8 +21,13 @@ public abstract class VehicleSpecificationInput : IValidatableObject
     [Display(Name = "Объём ДВС, см³")]
     public int? EngineDisplacementCc { get; set; }
 
+    [Required(ErrorMessage = "Укажите мощность в л. с.")]
+    [Range(1, VehicleSpecifications.MaximumHorsepower, ErrorMessage = "Мощность должна быть от 1 до 10 000 л. с.")]
+    [Display(Name = "Мощность силовой установки, л. с.")]
+    public int? Horsepower { get; set; }
+
     public VehicleSpecifications ToSpecifications() => new(
-        this.Powertrain!.Value, this.Drive!.Value, this.Transmission!.Value, this.EngineDisplacementCc);
+        this.Powertrain!.Value, this.Drive!.Value, this.Transmission!.Value, this.EngineDisplacementCc, this.Horsepower);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -39,6 +44,7 @@ public abstract class VehicleSpecificationInput : IValidatableObject
                 "powertrain" => (nameof(Powertrain), "Выберите тип силовой установки."),
                 "drive" => (nameof(Drive), "Выберите привод."),
                 "transmission" => (nameof(Transmission), "Выберите коробку передач."),
+                "horsepower" => (nameof(Horsepower), "Проверьте мощность силовой установки."),
                 _ => (nameof(EngineDisplacementCc), "Проверьте объём ДВС. Для ДВС и гибрида он обязателен, для электромобиля и водородного автомобиля оставьте поле пустым."),
             };
             error = new ValidationResult(message, [field]);

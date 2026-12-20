@@ -19,7 +19,7 @@ public sealed class VehicleSpecificationsSchemaTests
 
         await SqliteVehicleSpecificationsSchema.EnsureCreatedAsync(db);
         await SqliteVehicleSpecificationsSchema.EnsureCreatedAsync(db);
-        command.CommandText = "SELECT Vin, Powertrain, Drive, Transmission, EngineDisplacementCc FROM Vehicles WHERE Id = 1";
+        command.CommandText = "SELECT Vin, Powertrain, Drive, Transmission, EngineDisplacementCc, Horsepower FROM Vehicles WHERE Id = 1";
         await using (var reader = await command.ExecuteReaderAsync())
         {
             Assert.That(await reader.ReadAsync(), Is.True);
@@ -28,8 +28,11 @@ public sealed class VehicleSpecificationsSchemaTests
             Assert.That(reader.GetInt32(2), Is.Zero);
             Assert.That(reader.GetInt32(3), Is.Zero);
             Assert.That(reader.IsDBNull(4), Is.True);
+            Assert.That(reader.IsDBNull(5), Is.True);
         }
         command.CommandText = "UPDATE Vehicles SET EngineDisplacementCc = 1 WHERE Id = 1";
+        Assert.ThrowsAsync<SqliteException>(async () => await command.ExecuteNonQueryAsync());
+        command.CommandText = "UPDATE Vehicles SET Horsepower = 0 WHERE Id = 1";
         Assert.ThrowsAsync<SqliteException>(async () => await command.ExecuteNonQueryAsync());
     }
 }

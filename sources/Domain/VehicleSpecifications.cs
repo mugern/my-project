@@ -60,8 +60,12 @@ public enum TransmissionType
 /// <summary>Проверенные технические характеристики автомобиля.</summary>
 public sealed class VehicleSpecifications
 {
-    /// <summary>Проверяет типы и рабочий объём двигателя в кубических сантиметрах.</summary>
-    public VehicleSpecifications(PowertrainType powertrain, DrivetrainType drive, TransmissionType transmission, int? engineDisplacementCc)
+    /// <summary>Максимальная допустимая мощность в лошадиных силах.</summary>
+    public const int MaximumHorsepower = 10000;
+
+    /// <summary>Проверяет типы, объём двигателя и мощность силовой установки.</summary>
+    public VehicleSpecifications(PowertrainType powertrain, DrivetrainType drive, TransmissionType transmission,
+        int? engineDisplacementCc, int? horsepower = null)
     {
         if (!Enum.IsDefined(powertrain) || powertrain == PowertrainType.None)
             throw new ArgumentOutOfRangeException(nameof(powertrain));
@@ -76,11 +80,14 @@ public sealed class VehicleSpecifications
             throw new ArgumentException("Укажите рабочий объём двигателя.", nameof(engineDisplacementCc));
         if (powertrain is PowertrainType.Electric or PowertrainType.Hydrogen && engineDisplacementCc is not null)
             throw new ArgumentException("Для этой силовой установки объём ДВС не указывается.", nameof(engineDisplacementCc));
+        if (horsepower is < 1 or > MaximumHorsepower)
+            throw new ArgumentOutOfRangeException(nameof(horsepower));
 
         this.Powertrain = powertrain;
         this.Drive = drive;
         this.Transmission = transmission;
         this.EngineDisplacementCc = engineDisplacementCc;
+        this.Horsepower = horsepower;
     }
 
     /// <summary>Тип силовой установки.</summary>
@@ -91,4 +98,6 @@ public sealed class VehicleSpecifications
     public TransmissionType Transmission { get; }
     /// <summary>Рабочий объём ДВС в см³, если применимо.</summary>
     public int? EngineDisplacementCc { get; }
+    /// <summary>Мощность силовой установки в метрических лошадиных силах, если указана.</summary>
+    public int? Horsepower { get; }
 }

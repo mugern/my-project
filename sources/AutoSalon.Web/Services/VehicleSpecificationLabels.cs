@@ -47,6 +47,9 @@ public static class VehicleSpecificationLabels
         vehicle.Powertrain is PowertrainType.Electric or PowertrainType.Hydrogen
         ? "Не применяется" : Displacement(vehicle.EngineDisplacementCc);
 
+    public static string Horsepower(int? horsepower) => horsepower is null
+        ? "Не указано" : $"{horsepower.Value.ToString("N0", CultureInfo.GetCultureInfo("ru-RU"))} л. с.";
+
     public static IEnumerable<SelectListItem> Powertrains => Options<PowertrainType>(Powertrain);
     public static IEnumerable<SelectListItem> Drives => Options<DrivetrainType>(Drive);
     public static IEnumerable<SelectListItem> Transmissions => Options<TransmissionType>(Transmission);

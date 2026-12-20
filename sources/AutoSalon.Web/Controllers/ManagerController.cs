@@ -128,6 +128,7 @@ public sealed class ManagerController(
             Drive = vehicle.Drive == DrivetrainType.None ? null : vehicle.Drive,
             Transmission = vehicle.Transmission == TransmissionType.None ? null : vehicle.Transmission,
             EngineDisplacementCc = vehicle.EngineDisplacementCc,
+            Horsepower = vehicle.Horsepower,
         });
     }
 

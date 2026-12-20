@@ -221,6 +221,9 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("EngineDisplacementCc")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Horsepower")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Mileage")
                         .HasColumnType("integer");
 
@@ -265,6 +268,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("EngineDisplacementCc");
 
+                    b.HasIndex("Horsepower");
+
                     b.HasIndex("Powertrain");
 
                     b.HasIndex("Transmission");
@@ -279,6 +284,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("CK_Vehicles_Drive_Range", "\"Drive\" BETWEEN 0 AND 4");
 
                             t.HasCheckConstraint("CK_Vehicles_EngineDisplacementCc_Range", "\"EngineDisplacementCc\" IS NULL OR \"EngineDisplacementCc\" BETWEEN 50 AND 30000");
+
+                            t.HasCheckConstraint("CK_Vehicles_Horsepower_Range", "\"Horsepower\" IS NULL OR \"Horsepower\" BETWEEN 1 AND 10000");
 
                             t.HasCheckConstraint("CK_Vehicles_Powertrain_Range", "\"Powertrain\" BETWEEN 0 AND 8");
 

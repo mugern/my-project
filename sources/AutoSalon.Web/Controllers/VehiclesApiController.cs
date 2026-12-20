@@ -21,9 +21,11 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
         [FromQuery] TransmissionType? transmission,
         [FromQuery] int? displacementFrom,
         [FromQuery] int? displacementTo,
+        [FromQuery] int? horsepowerFrom,
+        [FromQuery] int? horsepowerTo,
         CancellationToken cancellationToken)
     {
-        if (!VehicleCatalogQuery.ValidSpecifications(powertrain, drive, transmission, displacementFrom, displacementTo) ||
+        if (!VehicleCatalogQuery.ValidSpecifications(powertrain, drive, transmission, displacementFrom, displacementTo, horsepowerFrom, horsepowerTo) ||
             priceFrom is < 0 or > 1_000_000_000 || priceTo is < 0 or > 1_000_000_000 || priceFrom > priceTo)
             return BadRequest(new { message = "Проверьте параметры фильтра." });
         var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
@@ -34,7 +36,7 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
         }
         if (priceFrom is > 0) query = query.Where(vehicle => vehicle.PriceKopecks >= priceFrom * 100);
         if (priceTo is > 0) query = query.Where(vehicle => vehicle.PriceKopecks <= priceTo * 100);
-        query = VehicleCatalogQuery.FilterSpecifications(query, powertrain, drive, transmission, displacementFrom, displacementTo);
+        query = VehicleCatalogQuery.FilterSpecifications(query, powertrain, drive, transmission, displacementFrom, displacementTo, horsepowerFrom, horsepowerTo);
         query = VehicleCatalogQuery.Sort(query, sort ?? "brand");
 
         var vehicles = await query.Select(vehicle => VehicleDto.From(vehicle)).ToListAsync(cancellationToken);
@@ -50,10 +52,10 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
 }
 
 public sealed record VehicleDto(int Id, string Vin, string Brand, string Model, int Year, int Mileage, long PriceKopecks,
-    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc, string? Description)
+    string Status, PowertrainType Powertrain, DrivetrainType Drive, TransmissionType Transmission, int? EngineDisplacementCc, int? Horsepower, string? Description)
 {
     public static VehicleDto From(Vehicle vehicle) => new(
         vehicle.Id, vehicle.Vin, vehicle.Brand, vehicle.Model, vehicle.Year,
         vehicle.Mileage, vehicle.PriceKopecks, vehicle.Status.ToString(), vehicle.Powertrain, vehicle.Drive,
-        vehicle.Transmission, vehicle.EngineDisplacementCc, vehicle.Description);
+        vehicle.Transmission, vehicle.EngineDisplacementCc, vehicle.Horsepower, vehicle.Description);
 }
