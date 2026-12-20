@@ -14,9 +14,48 @@
         hero.append(sweep);
     }
 
-    // Let the catalog link navigate normally. Skip the expensive page snapshot on return.
+    const catalogPositionKey = "avenue.catalog-position.v1";
+    const readCatalogPosition = () => {
+        try { return JSON.parse(sessionStorage.getItem(catalogPositionKey)); }
+        catch { return null; }
+    };
+
+    if (hero) {
+        // Save the filtered URL and the exact viewport position before opening a car.
+        document.addEventListener("click", event => {
+            const link = event.target.closest?.(".catalog-section a[href]");
+            if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const destination = new URL(link.href);
+            if (destination.origin !== location.origin || !/^\/cars\/\d+\/?$/.test(destination.pathname)) return;
+            try {
+                sessionStorage.setItem(catalogPositionKey, JSON.stringify({
+                    car: destination.pathname,
+                    catalog: location.pathname + location.search,
+                    scroll: window.scrollY
+                }));
+            } catch { /* The card link still works without storage. */ }
+        });
+
+        const saved = readCatalogPosition();
+        if (saved && location.hash === "#return-car-" + saved.car.split("/").filter(Boolean).pop() &&
+            location.pathname + location.search === saved.catalog && Number.isFinite(saved.scroll)) {
+            document.documentElement.classList.add("catalog-restored");
+            const restore = () => window.scrollTo({ top: saved.scroll, behavior: "instant" });
+            restore();
+            window.addEventListener("pageshow", () => {
+                requestAnimationFrame(() => requestAnimationFrame(restore));
+            }, { once: true });
+        }
+    }
+
+    // Keep the return link useful for direct visits as well.
     const backToCatalog = document.querySelector(".detail-page .back-link");
     if (backToCatalog) {
+        const saved = readCatalogPosition();
+        if (saved && saved.car === location.pathname &&
+            (saved.catalog === "/" || saved.catalog?.startsWith("/?"))) {
+            backToCatalog.href = saved.catalog + "#return-car-" + saved.car.split("/").filter(Boolean).pop();
+        }
         window.addEventListener("pageswap", event => {
             const destination = event.activation?.entry?.url;
             if (destination && new URL(destination).origin === location.origin &&
