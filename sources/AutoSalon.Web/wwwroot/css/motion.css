@@ -17,14 +17,14 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root.theme-reveal::view-transition-new(root) {
-    --feather: clamp(48px, 10vmax, 180px);
+    --feather: clamp(96px, 20vmax, 360px);
     mask-image: radial-gradient(circle at var(--theme-origin),
       #000 calc(var(--theme-front) - var(--feather)),
       #000d calc(var(--theme-front) - var(--feather) * .5),
       #0008 var(--theme-front),
       #0002 calc(var(--theme-front) + var(--feather) * .5),
       transparent calc(var(--theme-front) + var(--feather)));
-    animation: avenue-theme-circle .95s cubic-bezier(.4,0,.2,1) both;
+    animation: avenue-theme-circle 1.2s cubic-bezier(.4,0,.2,1) both;
   }
 }
 @keyframes avenue-theme-circle {
