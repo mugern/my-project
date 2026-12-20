@@ -40,8 +40,8 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.Property(request => request.CustomerName).HasMaxLength(160).IsRequired();
             entity.Property(request => request.CustomerPhone).HasMaxLength(40).IsRequired();
             entity.Property(request => request.Status).HasConversion<string>().HasMaxLength(20);
-            entity.HasOne<Vehicle>()
-                .WithMany()
+            entity.HasOne(request => request.Vehicle)
+                .WithMany(vehicle => vehicle.PurchaseRequests)
                 .HasForeignKey(request => request.VehicleId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(request => request.VehicleId)
@@ -56,11 +56,11 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.HasIndex(sale => sale.VehicleId).IsUnique();
             entity.HasIndex(sale => sale.PurchaseRequestId).IsUnique();
             entity.Property(sale => sale.ManagerId).HasMaxLength(450).IsRequired();
-            entity.HasOne<Vehicle>()
+            entity.HasOne(sale => sale.Vehicle)
                 .WithMany()
                 .HasForeignKey(sale => sale.VehicleId)
                 .OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<PurchaseRequest>()
+            entity.HasOne(sale => sale.PurchaseRequest)
                 .WithOne()
                 .HasForeignKey<Sale>(sale => sale.PurchaseRequestId)
                 .OnDelete(DeleteBehavior.Restrict);
