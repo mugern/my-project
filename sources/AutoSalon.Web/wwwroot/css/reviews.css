@@ -28,6 +28,36 @@
 .review-stars label:has(input:checked), .review-stars label:has(~ label input:checked),
 .review-stars label:hover, .review-stars label:has(~ label:hover), .review-rating .filled { color: #b28a38; }
 .review-form .button { justify-self: start; margin-top: 6px; }
+.review-submit { position: relative; justify-self: start; width: min(100%, 290px); margin-top: 6px; }
+.review-submit [hidden] { display: none !important; }
+.review-submit .button { width: 100%; margin: 0; justify-content: space-between; }
+.review-progress {
+    position: relative; display: grid; place-items: center; min-height: 48px;
+    overflow: hidden; border: 1px solid #7182d9; border-radius: 8px; background: #222b55;
+    color: #fff;
+}
+.review-progress progress {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    appearance: none; -webkit-appearance: none; background: #222b55;
+}
+.review-progress progress::-webkit-progress-bar { background: #222b55; }
+.review-progress progress::-webkit-progress-value { background: #4356ad; }
+.review-progress progress::-moz-progress-bar { background: #4356ad; }
+.review-progress-label { position: relative; padding: 10px 12px; font: 700 15px/1.3 var(--sans); text-align: center; }
+.review-progress.is-processing {
+    background: repeating-linear-gradient(120deg, #303f82 0 12px, #4356ad 12px 24px);
+    background-size: 56px 100%; animation: review-processing 1s linear infinite;
+}
+.review-progress.is-processing progress { opacity: 0; }
+.review-progress:focus-visible { outline: 2px solid #8794ff; outline-offset: 3px; }
+.review-sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@keyframes review-processing { to { background-position: 56px 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .review-progress.is-processing { animation: none; }
+}
 .review-error { color: #d45353; font-size: 15px; }
 .review-list { display: grid; gap: 14px; min-width: 0; }
 .review-card-header { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; }

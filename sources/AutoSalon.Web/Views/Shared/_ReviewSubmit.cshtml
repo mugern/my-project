@@ -1,0 +1,9 @@
+@model string
+<div class="review-submit" data-review-submit>
+    <button class="button button-dark" type="submit">@Model <span aria-hidden="true">↗</span></button>
+    <div class="review-progress" data-review-progress tabindex="-1" hidden>
+        <progress max="100" value="0" aria-label="Отправка отзыва"></progress>
+        <span class="review-progress-label" data-review-progress-label aria-hidden="true"></span>
+    </div>
+    <span class="review-sr-only" role="status" data-review-progress-status></span>
+</div>

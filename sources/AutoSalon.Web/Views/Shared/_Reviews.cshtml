@@ -19,7 +19,7 @@
                 <form asp-controller="Reviews" asp-action="Create" method="post" enctype="multipart/form-data" class="review-form" data-review-form>
                     <partial name="_ReviewFields" model="new ReviewFormFields(null)" />
                     <div class="review-error" role="alert" data-review-error hidden></div>
-                    <button class="button button-dark" type="submit">Опубликовать отзыв <span>↗</span></button>
+                    <partial name="_ReviewSubmit" model='"Опубликовать отзыв"' />
                 </form>
             }
             else
@@ -63,7 +63,7 @@
                                         <input type="hidden" name="Version" value="@review.Version" />
                                         <partial name="_ReviewFields" model="new ReviewFormFields(review)" />
                                         <div class="review-error" role="alert" data-review-error hidden></div>
-                                        <button class="button button-dark" type="submit">Сохранить</button>
+                                        <partial name="_ReviewSubmit" model='"Сохранить"' />
                                     </form>
                                 </details>
                             }

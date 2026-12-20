@@ -16,6 +16,24 @@ public sealed class ReviewWebTests
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII=");
 
     [Test]
+    public async Task ReviewFormsIncludeUploadProgress()
+    {
+        using var factory = new ReviewFactory();
+        using var client = factory.CreateClient();
+        var page = await client.GetStringAsync("/");
+        Assert.That(WebUtility.HtmlDecode(page), Does.Contain("Опубликовать отзыв"));
+        Assert.That(page, Does.Contain("data-review-progress tabindex=\"-1\" hidden"));
+        Assert.That(page, Does.Contain("<progress max=\"100\" value=\"0\""));
+        Assert.That(page, Does.Contain("data-review-progress-status"));
+
+        using var create = Form(Token(page), 5, "Хороший выбор", Png);
+        Assert.That((await Post(client, "/reviews", create)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        page = await client.GetStringAsync("/");
+        Assert.That(Regex.Matches(page, "data-review-progress tabindex=").Count, Is.EqualTo(1));
+        Assert.That(WebUtility.HtmlDecode(page), Does.Contain("Сохранить"));
+    }
+
+    [Test]
     public async Task ReviewsAreOwnedByDeviceAndCanBeDeletedAfterEditWindow()
     {
         using var factory = new ReviewFactory();
