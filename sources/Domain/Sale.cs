@@ -8,11 +8,13 @@ public sealed class Sale
         this.ManagerId = string.Empty;
     }
 
-    private Sale(int vehicleId, int purchaseRequestId, long amountKopecks, DateTimeOffset soldAtUtc, string managerId)
+    private Sale(PurchaseRequest request, long amountKopecks, DateTimeOffset soldAtUtc, string managerId)
         : this()
     {
-        this.VehicleId = vehicleId;
-        this.PurchaseRequestId = purchaseRequestId;
+        this.Vehicle = request.Vehicle;
+        this.PurchaseRequest = request;
+        this.VehicleId = request.VehicleId;
+        this.PurchaseRequestId = request.Id;
         this.AmountKopecks = amountKopecks;
         this.SoldAtUtc = soldAtUtc.ToUniversalTime();
         this.ManagerId = managerId;
@@ -26,6 +28,12 @@ public sealed class Sale
 
     /// <summary>Получает идентификатор завершённой заявки.</summary>
     public int PurchaseRequestId { get; private set; }
+
+    /// <summary>Получает проданный автомобиль.</summary>
+    public Vehicle Vehicle { get; private set; } = null!;
+
+    /// <summary>Получает завершённую заявку.</summary>
+    public PurchaseRequest PurchaseRequest { get; private set; } = null!;
 
     /// <summary>Получает сумму продажи в копейках.</summary>
     public long AmountKopecks { get; private set; }
@@ -55,6 +63,6 @@ public sealed class Sale
             throw new InvalidOperationException("Продать можно только завершённую подтверждённую заявку.");
         }
 
-        return new Sale(vehicleId, request.Id, request.AgreedPriceKopecks.Value, soldAtUtc, managerId.Trim());
+        return new Sale(request, request.AgreedPriceKopecks.Value, soldAtUtc, managerId.Trim());
     }
 }
