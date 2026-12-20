@@ -1,5 +1,10 @@
 /* Native navigation retains browser history and ordinary link behaviour. */
 @media (prefers-reduced-motion: no-preference) {
+  .catalog-restored .hero :is(.hero-title-line, .hero-next, .hero-title em,
+    .hero-underline path, .hero-copy > .eyebrow, .hero-copy > p, .hero-ctas, .hero-note) {
+    animation-duration: .001ms !important;
+    animation-delay: 0s !important;
+  }
   @view-transition { navigation: auto; }
   .detail-page .vehicle-gallery .detail-art { view-transition-name: avenue-car; }
   ::view-transition-group(avenue-car) {

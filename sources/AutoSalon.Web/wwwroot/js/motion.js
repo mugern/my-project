@@ -14,6 +14,30 @@
         hero.append(sweep);
     }
 
+    // Let the catalog link navigate normally. Skip the expensive page snapshot on return.
+    const backToCatalog = document.querySelector(".detail-page .back-link");
+    if (backToCatalog) {
+        window.addEventListener("pageswap", event => {
+            const destination = event.activation?.entry?.url;
+            if (destination && new URL(destination).origin === location.origin &&
+                new URL(destination).pathname === "/") event.viewTransition?.skipTransition();
+        });
+    }
+    if (hero) {
+        window.addEventListener("pagereveal", event => {
+            const from = window.navigation?.activation?.from?.url;
+            if (from && new URL(from).origin === location.origin && /^\/cars\/\d+\/?$/.test(new URL(from).pathname)) {
+                event.viewTransition?.skipTransition();
+            }
+        });
+    }
+
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+        // Avoid replaying the long hero animation after restoring from the back-forward cache.
+        document.documentElement.classList.add("catalog-restored");
+    });
+
     const targets = [...document.querySelectorAll(
         ".section-heading, .car-card, .manifesto, .review-compose, .review-card, .detail-copy, .vehicle-gallery, .form-aside"
     )];
