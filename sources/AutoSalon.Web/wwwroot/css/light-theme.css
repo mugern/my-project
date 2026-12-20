@@ -40,7 +40,6 @@ body { background: var(--paper); color: var(--ink); }
 .note-rule { background: #a7b0cb; }
 .hero .hero-photo { filter: brightness(.98) contrast(1.02) saturate(.95); }
 .hero-visual::before { background: radial-gradient(ellipse at 55% 52%, #8ba2ff38, transparent 68%); }
-.hero-visual::after { background: none; }
 .has-avenue-scanner .visual-caption { color: var(--muted); }
 .has-avenue-scanner .avenue-scan-toggle { color: #35499e; background: #f2f4ff; border-color: #bfc9ec; }
 .has-avenue-scanner .avenue-scan-toggle:hover,

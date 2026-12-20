@@ -1277,6 +1277,12 @@ body { background: var(--paper); color: var(--ink); }
 .hero .hero-visual {
   position: relative; isolation: isolate; width: 100%; height: auto;
   aspect-ratio: 1.35; min-height: 0; margin: 0; overflow: visible;
+  --hero-fade-x: linear-gradient(to right,
+    transparent 0%, #0002 4%, #0008 9%, #000d 16%, #000 23%,
+    #000 77%, #000d 84%, #0008 91%, #0002 96%, transparent 100%);
+  --hero-fade-y: linear-gradient(to bottom,
+    transparent 0%, #0002 5%, #0008 12%, #000d 21%, #000 28%,
+    #000 70%, #000c 82%, #0006 91%, #0002 97%, transparent 100%);
 }
 .hero-visual::before {
   content: ""; position: absolute; inset: 2% -2% 12%; z-index: -1;
@@ -1286,14 +1292,17 @@ body { background: var(--paper); color: var(--ink); }
 .hero .hero-photo {
   position: absolute; inset: 0 auto auto 0; width: 100%; height: calc(100% - 42px);
   object-fit: cover; object-position: center center; clip-path: none; z-index: 0;
+  border-radius: 0; box-shadow: none;
   filter: brightness(.86) contrast(1.08) saturate(.88);
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 89%, transparent),
-              linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent);
+}
+.hero .hero-photo, .hero .avenue-scan-layer {
+  -webkit-mask-image: var(--hero-fade-x), var(--hero-fade-y);
+  mask-image: var(--hero-fade-x), var(--hero-fade-y);
+  -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
 .hero-visual::after {
-  content: ""; position: absolute; inset: 0 0 42px; z-index: 1; clip-path: none; pointer-events: none;
-  background: radial-gradient(ellipse at 51% 47%, transparent 48%, rgba(9,10,13,.22) 81%, #090a0d);
+  content: none;
 }
 .hero .visual-orbit, .hero .hero-stamp, .hero .visual-label { display: none; }
 .has-avenue-scanner .visual-caption {
@@ -1310,9 +1319,6 @@ body { background: var(--paper); color: var(--ink); }
 .avenue-scan-toggle[aria-pressed=true] i { background: #8596ff; box-shadow: 0 0 9px #7185ff; }
 .avenue-scan-layer {
   inset: 0 0 42px; clip-path: none;
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 89%, transparent),
-              linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent);
-  mask-composite: intersect;
 }
 .avenue-scan-grid {
   background-image: linear-gradient(#8294ff30 1px, transparent 1px), linear-gradient(90deg,#8294ff30 1px,transparent 1px);
@@ -1479,11 +1485,6 @@ input::placeholder { color: #8d8c99; }
 }
 
 
-.hero-visual::after {
-  background:
-    linear-gradient(to bottom, #090a0d 0%, #090a0db8 12%, #090a0d66 25%, transparent 46%),
-    radial-gradient(ellipse at 51% 47%, transparent 48%, rgba(9,10,13,.22) 81%, #090a0d);
-}
 .form-aside { container-type: inline-size; }
 .form-aside h1 { font-size: clamp(28px, 3vw, 48px); line-height: 1.06; }
 @supports (font-size: 1cqw) {
