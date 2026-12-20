@@ -136,8 +136,8 @@ public sealed class PostgresStorageTests
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync();
             vehicleId = vehicle.Id;
-            var first = PurchaseRequest.Create(vehicle.Id, "Первый покупатель", "+7 000 000-00-11", DateTimeOffset.UtcNow);
-            var second = PurchaseRequest.Create(vehicle.Id, "Второй покупатель", "+7 000 000-00-12", DateTimeOffset.UtcNow);
+            var first = vehicle.RegisterPurchaseRequest("Первый покупатель", "+7 000 000-00-11", DateTimeOffset.UtcNow);
+            var second = vehicle.RegisterPurchaseRequest("Второй покупатель", "+7 000 000-00-12", DateTimeOffset.UtcNow);
             db.PurchaseRequests.AddRange(first, second);
             await db.SaveChangesAsync();
             firstRequestId = first.Id;
