@@ -51,12 +51,7 @@
                     @if (review.UpdatedAt.HasValue) { <span class="review-hint">Изменено @DateTimeOffset.FromUnixTimeSeconds(review.UpdatedAt.Value).ToString("dd.MM.yyyy")</span> }
                     @if (review.PhotoIds.Count > 0)
                     {
-                        <div class="review-images">
-                        @foreach (var photoId in review.PhotoIds)
-                        {
-                            <a href="/reviews/photos/@photoId" target="_blank" rel="noopener"><img src="/reviews/photos/@photoId" alt="Фотография к отзыву" loading="lazy" /></a>
-                        }
-                        </div>
+                        <partial name="_ReviewGallery" model="review" />
                     }
                     @if (review.IsOwn)
                     {
@@ -92,4 +87,6 @@
         </div>
     </div>
 </section>
+<partial name="_ReviewLightbox" />
 <script src="~/js/reviews.js" asp-append-version="true" defer></script>
+<script src="~/js/review-gallery.js" asp-append-version="true" defer></script>

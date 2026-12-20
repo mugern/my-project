@@ -35,8 +35,8 @@
 .review-own { display: inline-block; font: 500 12px var(--sans); color: var(--muted); }
 .review-rating { color: var(--muted); font-size: 21px; letter-spacing: 1px; white-space: nowrap; }
 .review-text { font: 16px/1.6 var(--sans); margin: 14px 0; }
-.review-images, .review-photo-preview, .review-existing-photos { display: flex; flex-wrap: wrap; gap: 9px; }
-.review-images img, .review-photo-preview img, .review-existing-photos img {
+.review-photo-preview, .review-existing-photos { display: flex; flex-wrap: wrap; gap: 9px; }
+.review-photo-preview img, .review-existing-photos img {
     display: block; width: 90px; height: 68px; object-fit: cover; border-radius: 6px;
 }
 .review-existing-photos label { display: grid; gap: 4px; font-size: 13px; }

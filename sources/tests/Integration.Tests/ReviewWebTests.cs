@@ -72,6 +72,28 @@ public sealed class ReviewWebTests
     }
 
     [Test]
+    public async Task PublishedPhotosRenderAsAnAccessibleGallery()
+    {
+        using var factory = new ReviewFactory();
+        using var client = factory.CreateClient();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutoSalonDbContext>();
+            var review = new Domain.CustomerReview(new string('A', 64), new string('B', 64), "Гость", 5, "Фотографии", 1_800_000_000);
+            review.AddPhoto("image/png", Png);
+            review.AddPhoto("image/png", Png);
+            db.Reviews.Add(review);
+            await db.SaveChangesAsync();
+        }
+        var page = await client.GetStringAsync("/");
+        Assert.That(page, Does.Contain("data-review-gallery"));
+        Assert.That(page, Does.Contain("data-review-cover"));
+        Assert.That(Regex.Matches(page, "data-review-thumb").Count, Is.EqualTo(2));
+        Assert.That(page, Does.Contain("id=\"review-photo-dialog\""));
+        Assert.That(page, Does.Contain("data-lightbox-zoom"));
+    }
+
+    [Test]
     public async Task RecoveryCodeDeletesWithoutOriginalCookie()
     {
         using var factory = new ReviewFactory();
