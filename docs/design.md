@@ -18,6 +18,8 @@ flowchart LR
 
 ## UML-модель классов
 
+На диаграмме показаны ссылки между объектами и их кратности. Марка и модель представлены небольшими объектами-значениями. Их названия хранятся в полях автомобиля, отдельные таблицы для MVP не нужны.
+
 ```mermaid
 classDiagram
     class Vehicle {
@@ -30,22 +32,26 @@ classDiagram
       +long PriceKopecks
       +VehicleStatus Status
       +int Version
-      +ChangePrice(long price)
-      +Reserve()
-      +ReleaseReservation()
-      +MarkSold()
+    }
+    class VehicleBrand {
+      +string Name
+    }
+    class VehicleModel {
+      +string Name
     }
     class PurchaseRequest {
       +int Id
       +int VehicleId
+      +Vehicle Vehicle
       +string CustomerName
       +string CustomerPhone
       +RequestStatus Status
       +long? AgreedPriceKopecks
       +DateTimeOffset CreatedAtUtc
-      +Confirm(long currentPrice)
-      +Cancel()
-      +Complete()
+      +int Version
+      +Confirm(Vehicle vehicle)
+      +Cancel(Vehicle vehicle)
+      +CompleteSale(Vehicle vehicle)
     }
     class Sale {
       +int Id
@@ -55,14 +61,16 @@ classDiagram
       +DateTimeOffset SoldAtUtc
       +string ManagerId
     }
-    class Manager {
+    class IdentityUser {
       +string Id
       +string UserName
     }
-    Vehicle "1" --> "0..*" PurchaseRequest : receives
-    Vehicle "1" --> "0..1" Sale : sold as
-    PurchaseRequest "1" --> "0..1" Sale : completed by
-    Manager "1" --> "0..*" Sale : records
+    Vehicle "1" --> "1" VehicleBrand : brand value
+    Vehicle "1" --> "1" VehicleModel : model value
+    Vehicle "1" <-- "0..*" PurchaseRequest : vehicle
+    Vehicle "1" <-- "0..1" Sale : vehicle
+    PurchaseRequest "1" <-- "0..1" Sale : request
+    IdentityUser "1" <-- "0..*" Sale : manager reference
 ```
 
 ## ER-модель
@@ -72,7 +80,6 @@ erDiagram
     VEHICLE ||--o{ PURCHASE_REQUEST : receives
     VEHICLE ||--o| SALE : sold_as
     PURCHASE_REQUEST ||--o| SALE : completes
-    MANAGER ||--o{ SALE : records
 
     VEHICLE {
         int Id PK
@@ -93,22 +100,25 @@ erDiagram
         string Status
         bigint AgreedPriceKopecks
         datetime CreatedAtUtc
+        int Version
     }
     SALE {
         int Id PK
-        int VehicleId FK_UK
-        int PurchaseRequestId FK_UK
+        int VehicleId FK, UK
+        int PurchaseRequestId FK, UK
         bigint AmountKopecks
         datetime SoldAtUtc
-        string ManagerId FK
+        string ManagerId
     }
-    MANAGER {
+    ASPNETUSERS {
         string Id PK
-        string UserName UK
+        string UserName
     }
 ```
 
-Уникальные ограничения: `Vehicle.Vin` уникален после нормализации к верхнему регистру; `Sale.VehicleId` и `Sale.PurchaseRequestId` уникальны. Для заявок нужен частичный уникальный индекс на `VehicleId` для статуса Confirmed. Наличие другой заявки New не запрещает подтверждение первой. Все FK на автомобиль и заявку ограничивают удаление при наличии истории. Менеджер связывается с учётной записью Identity.
+Идентификаторы сущностей предметной области называются `Id` и хранятся как `int`. PostgreSQL выдаёт их при вставке. Для существующих маршрутов и связей выбран этот тип, переход на `Guid` потребовал бы миграции данных и всех внешних ключей. ASP.NET Core Identity по умолчанию использует строковый `Id`, который генерируется как текстовое представление GUID. `Sale.ManagerId` хранит этот идентификатор. В текущей схеме это логическая ссылка на учётную запись, внешний ключ к `AspNetUsers` не задан.
+
+`Vehicle.Vin` уникален после нормализации к верхнему регистру. `Sale.VehicleId` и `Sale.PurchaseRequestId` уникальны. Для заявок нужен частичный уникальный индекс на `VehicleId` для статуса Confirmed. Наличие другой заявки New не запрещает подтверждение первой. Внешние ключи на автомобиль и заявку ограничивают удаление при наличии истории.
 
 ## Состояния автомобиля и заявки
 
