@@ -215,13 +215,12 @@ public sealed class PostgresStorageTests
         await using (var db = new AutoSalonDbContext(this.options!))
         {
             var vehicle = CreateVehicle("WVWZZZ1JZXW000098");
-            var confirmed = PurchaseRequest.Create(1, "Покупатель брони", "+7 000 000-00-31", DateTimeOffset.UtcNow);
-            var waiting = PurchaseRequest.Create(1, "Ожидающий покупатель", "+7 000 000-00-32", DateTimeOffset.UtcNow);
+            var confirmed = vehicle.RegisterPurchaseRequest("Покупатель брони", "+7 000 000-00-31", DateTimeOffset.UtcNow);
+            var waiting = vehicle.RegisterPurchaseRequest("Ожидающий покупатель", "+7 000 000-00-32", DateTimeOffset.UtcNow);
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync();
             vehicleId = vehicle.Id;
             confirmed.Confirm(vehicle);
-            db.PurchaseRequests.AddRange(confirmed, waiting);
             await db.SaveChangesAsync();
             confirmedId = confirmed.Id;
             waitingId = waiting.Id;
@@ -230,7 +229,7 @@ public sealed class PostgresStorageTests
             db.Vehicles.Add(available);
             await db.SaveChangesAsync();
             availableVehicleId = available.Id;
-            var unconfirmed = PurchaseRequest.Create(available.Id, "Новая заявка", "+7 000 000-00-33", DateTimeOffset.UtcNow);
+            var unconfirmed = available.RegisterPurchaseRequest("Новая заявка", "+7 000 000-00-33", DateTimeOffset.UtcNow);
             db.PurchaseRequests.Add(unconfirmed);
             await db.SaveChangesAsync();
             unconfirmedId = unconfirmed.Id;
@@ -279,13 +278,11 @@ public sealed class PostgresStorageTests
             db.Vehicles.Add(vehicle);
             await db.SaveChangesAsync();
             vehicleId = vehicle.Id;
-            var request = PurchaseRequest.Create(vehicle.Id, "Покупатель продажи", "+7 000 000-00-41", DateTimeOffset.UtcNow);
+            var request = vehicle.RegisterPurchaseRequest("Покупатель продажи", "+7 000 000-00-41", DateTimeOffset.UtcNow);
+            vehicle.RegisterPurchaseRequest("Другая заявка", "+7 000 000-00-42", DateTimeOffset.UtcNow);
             request.Confirm(vehicle);
-            db.PurchaseRequests.Add(request);
             await db.SaveChangesAsync();
             requestId = request.Id;
-            db.PurchaseRequests.Add(PurchaseRequest.Create(vehicle.Id, "Другая заявка", "+7 000 000-00-42", DateTimeOffset.UtcNow));
-            await db.SaveChangesAsync();
         }
 
         var clock = new SaleClockGate();
@@ -293,7 +290,7 @@ public sealed class PostgresStorageTests
         {
             await using var db = new AutoSalonDbContext(this.options!);
             var service = new PurchaseSaleCompletionService(db, clock);
-            return await service.CompleteAsync(requestId, "manager", CancellationToken.None);
+            return await service.CompleteAsync(requestId, "manager-1", CancellationToken.None);
         }
 
         var first = Task.Run(CompleteInIndependentContext);

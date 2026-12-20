@@ -25,7 +25,8 @@ public sealed class PurchaseSaleCompletionService(AutoSalonDbContext db, IClock 
         try
         {
             request.CompleteSale(vehicle);
-            foreach (var otherRequest in otherNewRequests)
+            // MarkSold also closes new requests already loaded by EF relationship fixup.
+            foreach (var otherRequest in otherNewRequests.Where(item => item.Status == RequestStatus.New))
             {
                 otherRequest.Cancel(vehicle);
             }
