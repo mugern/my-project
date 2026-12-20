@@ -1,10 +1,12 @@
 using Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace Infrastructure;
 
 /// <summary>Хранилище сущностей автосалона.</summary>
-public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> options) : DbContext(options)
+public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> options) : IdentityDbContext<IdentityUser>(options)
 {
     /// <summary>Получает автомобили автосалона.</summary>
     public DbSet<Vehicle> Vehicles => this.Set<Vehicle>();
@@ -18,6 +20,7 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<Vehicle>(entity =>
         {
             entity.ToTable(table => table.HasCheckConstraint("CK_Vehicles_PriceKopecks_Positive", "\"PriceKopecks\" > 0"));
@@ -56,6 +59,10 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.HasIndex(sale => sale.VehicleId).IsUnique();
             entity.HasIndex(sale => sale.PurchaseRequestId).IsUnique();
             entity.Property(sale => sale.ManagerId).HasMaxLength(450).IsRequired();
+            entity.HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(sale => sale.ManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(sale => sale.Vehicle)
                 .WithMany()
                 .HasForeignKey(sale => sale.VehicleId)

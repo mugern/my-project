@@ -42,6 +42,28 @@ public sealed class NewVehicleModel
     public decimal PriceRub { get; set; }
 }
 
+public sealed class EditVehicleModel
+{
+    public int Id { get; set; }
+    public string Vin { get; set; } = string.Empty;
+
+    [Required, StringLength(80)]
+    [Display(Name = "Марка")]
+    public string Brand { get; set; } = string.Empty;
+
+    [Required, StringLength(120)]
+    [Display(Name = "Модель")]
+    public string VehicleModel { get; set; } = string.Empty;
+
+    [Range(1886, 2100)]
+    [Display(Name = "Год выпуска")]
+    public int Year { get; set; }
+
+    [Range(0, 2_000_000)]
+    [Display(Name = "Пробег, км")]
+    public int Mileage { get; set; }
+}
+
 public sealed class ManagerDashboardModel
 {
     public IReadOnlyList<Vehicle> Vehicles { get; init; } = [];
