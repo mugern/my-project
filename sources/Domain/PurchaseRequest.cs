@@ -53,22 +53,9 @@ public sealed class PurchaseRequest
     /// <summary>Получает цену, зафиксированную при бронировании.</summary>
     public long? AgreedPriceKopecks { get; private set; }
 
-    /// <summary>Создаёт новое обращение покупателя.</summary>
-    public static PurchaseRequest Create(
-        int vehicleId,
-        string customerName,
-        string customerPhone,
-        DateTimeOffset createdAtUtc)
-    {
-        if (vehicleId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(vehicleId));
-        }
-
-        return new PurchaseRequest(vehicleId, customerName, customerPhone, createdAtUtc);
-    }
-
     /// <summary>Подтверждает заявку и фиксирует цену автомобиля.</summary>
+    /// <param name="vehicle">Автомобиль, к которому относится заявка.</param>
+    /// <exception cref="InvalidOperationException">Автомобиль или состояние заявки не допускают переход.</exception>
     public void Confirm(Vehicle vehicle)
     {
         this.EnsureVehicle(vehicle);
@@ -84,6 +71,8 @@ public sealed class PurchaseRequest
     }
 
     /// <summary>Отменяет новую заявку или подтверждённую бронь.</summary>
+    /// <param name="vehicle">Автомобиль, к которому относится заявка.</param>
+    /// <exception cref="InvalidOperationException">Автомобиль или состояние заявки не допускают переход.</exception>
     public void Cancel(Vehicle vehicle)
     {
         this.EnsureVehicle(vehicle);
@@ -102,6 +91,8 @@ public sealed class PurchaseRequest
     }
 
     /// <summary>Завершает подтверждённую заявку продажей.</summary>
+    /// <param name="vehicle">Автомобиль, к которому относится заявка.</param>
+    /// <exception cref="InvalidOperationException">Автомобиль или состояние заявки не допускают переход.</exception>
     public void CompleteSale(Vehicle vehicle)
     {
         this.EnsureVehicle(vehicle);

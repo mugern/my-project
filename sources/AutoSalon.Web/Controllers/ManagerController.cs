@@ -257,7 +257,9 @@ public sealed class ManagerController(
     [Authorize(Roles = "Manager"), HttpPost("requests/{id:int}/sell"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Sell(int id, CancellationToken cancellationToken)
     {
-        var result = await saleCompletion.CompleteAsync(id, User.Identity?.Name ?? "manager", cancellationToken);
+        var managerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(managerId)) return Challenge();
+        var result = await saleCompletion.CompleteAsync(id, managerId, cancellationToken);
         switch (result.Status)
         {
             case PurchaseSaleCompletionStatus.RequestNotFound:

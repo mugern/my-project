@@ -1,4 +1,7 @@
 using System.Net;
+using Domain;
+using Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
@@ -18,6 +21,12 @@ public sealed class WebsiteAcceptanceTests
     {
         this.factory = new AcceptanceFactory();
         this.client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var scope = this.factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutoSalonDbContext>();
+        db.Vehicles.AddRange(
+            new Vehicle("WVWZZZ1JZXW000001", "Volkswagen", "Golf", 2024, 24000, 180_000_000, 2026),
+            new Vehicle("WBA8E9G50GNU00002", "BMW", "3 серии", 2023, 38500, 230_000_000, 2026));
+        db.SaveChanges();
     }
 
     [OneTimeTearDown]
@@ -108,6 +117,7 @@ public sealed class WebsiteAcceptanceTests
             builder.UseEnvironment("Development");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["Catalog:SeedDemo"] = "false",
                 ["ConnectionStrings:AutoSalonLocal"] = $"Data Source={this.databasePath}",
                 ["Manager:Username"] = "acceptance-manager",
                 ["Manager:Password"] = "Acceptance-Only-2026!"

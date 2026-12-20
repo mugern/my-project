@@ -42,12 +42,15 @@ public sealed class VehicleTests
     }
 
     [Test]
-    public void Reserve_AlreadyReservedVehicle_Throws()
+    public void Confirm_AnotherRequestAlreadyReserved_Throws()
     {
         var vehicle = CreateVehicle();
-        vehicle.Reserve();
+        var first = vehicle.RegisterPurchaseRequest("Первый", "+7 900 000 00 01", DateTimeOffset.UtcNow);
+        var second = vehicle.RegisterPurchaseRequest("Второй", "+7 900 000 00 02", DateTimeOffset.UtcNow);
+        first.Confirm(vehicle);
 
-        Assert.That(vehicle.Reserve, Throws.TypeOf<InvalidOperationException>());
+        Assert.That(() => second.Confirm(vehicle), Throws.TypeOf<InvalidOperationException>());
+        Assert.That(second.Status, Is.EqualTo(RequestStatus.New));
     }
 
     [Test]
@@ -82,6 +85,64 @@ public sealed class VehicleTests
         Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Reserved));
         Assert.That(confirmed.Status, Is.EqualTo(RequestStatus.Confirmed));
         Assert.That(waiting.Status, Is.EqualTo(RequestStatus.Cancelled));
+    }
+
+    [Test]
+    public void Cancel_ConfirmedRequest_ReleasesVehicle()
+    {
+        var vehicle = CreateVehicle();
+        var request = vehicle.RegisterPurchaseRequest("Покупатель", "+7 900 000 00 01", DateTimeOffset.UtcNow);
+        request.Confirm(vehicle);
+
+        request.Cancel(vehicle);
+
+        Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Available));
+        Assert.That(request.Status, Is.EqualTo(RequestStatus.Cancelled));
+    }
+
+    [Test]
+    public void CompleteSale_ClosesOtherRequestsAndRejectsRepeatSaleAndPriceChange()
+    {
+        var vehicle = CreateVehicle();
+        var confirmed = vehicle.RegisterPurchaseRequest("Первый", "+7 900 000 00 01", DateTimeOffset.UtcNow);
+        var waiting = vehicle.RegisterPurchaseRequest("Второй", "+7 900 000 00 02", DateTimeOffset.UtcNow);
+        confirmed.Confirm(vehicle);
+
+        confirmed.CompleteSale(vehicle);
+
+        Assert.That(waiting.Status, Is.EqualTo(RequestStatus.Cancelled));
+        Assert.That(() => confirmed.CompleteSale(vehicle), Throws.TypeOf<InvalidOperationException>());
+        Assert.That(() => vehicle.ChangePrice(100), Throws.TypeOf<InvalidOperationException>());
+    }
+
+    [Test]
+    public void BrandAndModel_TrimAndValidateNames()
+    {
+        var vehicle = new Vehicle("WVWZZZ1JZXW000001", " BMW ", " 320i ", 2021, 0, 100, 2026);
+        Assert.That(vehicle.Brand, Is.EqualTo("BMW"));
+        Assert.That(vehicle.Model, Is.EqualTo("320i"));
+        Assert.That(() => new VehicleBrand(new string('A', 81)), Throws.TypeOf<ArgumentException>());
+        Assert.That(() => new VehicleModel(new string('A', 121)), Throws.TypeOf<ArgumentException>());
+    }
+
+    [Test]
+    public void Confirm_OtherVehicle_ThrowsWithoutChangingEitherVehicle()
+    {
+        var vehicle = CreateVehicle();
+        var other = CreateVehicle("WVWZZZ1JZXW000002");
+        var request = vehicle.RegisterPurchaseRequest("Покупатель", "+7 900 000 00 01", DateTimeOffset.UtcNow);
+
+        Assert.That(() => request.Confirm(other), Throws.TypeOf<InvalidOperationException>());
+        Assert.That(vehicle.Status, Is.EqualTo(VehicleStatus.Available));
+        Assert.That(other.Status, Is.EqualTo(VehicleStatus.Available));
+        Assert.That(request.Status, Is.EqualTo(RequestStatus.New));
+    }
+
+    [Test]
+    public void DefaultStatuses_AreUnspecified()
+    {
+        Assert.That(default(VehicleStatus), Is.EqualTo(VehicleStatus.None));
+        Assert.That(default(RequestStatus), Is.EqualTo(RequestStatus.None));
     }
 
     private static Vehicle CreateVehicle(string vin = "WVWZZZ1JZXW000001", long priceKopecks = 180_000_000)

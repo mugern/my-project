@@ -59,11 +59,15 @@ public sealed class AutoSalonDbContext(DbContextOptions<AutoSalonDbContext> opti
             entity.HasIndex(sale => sale.VehicleId).IsUnique();
             entity.HasIndex(sale => sale.PurchaseRequestId).IsUnique();
             entity.Property(sale => sale.ManagerId).HasMaxLength(450).IsRequired();
-            entity.HasOne<Vehicle>()
+            entity.HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(sale => sale.ManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(sale => sale.Vehicle)
                 .WithMany()
                 .HasForeignKey(sale => sale.VehicleId)
                 .OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<PurchaseRequest>()
+            entity.HasOne(sale => sale.PurchaseRequest)
                 .WithOne()
                 .HasForeignKey<Sale>(sale => sale.PurchaseRequestId)
                 .OnDelete(DeleteBehavior.Restrict);

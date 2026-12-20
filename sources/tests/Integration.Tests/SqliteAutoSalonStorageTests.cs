@@ -35,8 +35,8 @@ public sealed class SqliteAutoSalonStorageTests
 
         await using (var db = new AutoSalonDbContext(options))
         {
-            db.PurchaseRequests.Add(PurchaseRequest.Create(999, "Проверка", "+7 000 000-00-00", DateTimeOffset.UtcNow));
-            Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(
+                """INSERT INTO "PurchaseRequests" ("Version", "VehicleId", "CustomerName", "CustomerPhone", "CreatedAtUtc", "Status") VALUES (0, 999, 'Проверка', '+7 000 000-00-00', '2026-01-02T03:04:05Z', 'New')"""));
         }
     }
 
