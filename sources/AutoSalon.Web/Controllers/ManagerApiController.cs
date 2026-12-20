@@ -12,6 +12,50 @@ namespace AutoSalon.Web.Controllers;
 [Route("api/manager")]
 public sealed class ManagerApiController(AutoSalonDbContext db) : ControllerBase
 {
+    [HttpPost("requests/{id:int}/confirm")]
+    public async Task<IActionResult> ConfirmRequest(int id, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await db.PurchaseRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (request is null) return NotFound();
+        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == request.VehicleId, cancellationToken);
+        if (vehicle is null) return NotFound();
+
+        try
+        {
+            request.Confirm(vehicle);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Ok(new { requestId = request.Id, status = request.Status.ToString(), agreedPriceKopecks = request.AgreedPriceKopecks });
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException)
+        {
+            return Conflict(new { message = "Заявку уже подтвердили или состояние автомобиля изменилось. Обновите список." });
+        }
+    }
+
+    [HttpPost("requests/{id:int}/cancel")]
+    public async Task<IActionResult> CancelRequest(int id, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await db.PurchaseRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (request is null) return NotFound();
+        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == request.VehicleId, cancellationToken);
+        if (vehicle is null) return NotFound();
+
+        try
+        {
+            request.Cancel(vehicle);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Ok(new { requestId = request.Id, status = request.Status.ToString(), vehicleStatus = vehicle.Status.ToString() });
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException)
+        {
+            return Conflict(new { message = "Заявка уже изменена. Обновите список и повторите попытку." });
+        }
+    }
+
     [HttpGet("vehicles/{id:int}")]
     public async Task<ActionResult<ManagerVehicleDto>> GetVehicle(int id, CancellationToken cancellationToken)
     {
