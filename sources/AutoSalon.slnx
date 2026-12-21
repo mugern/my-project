@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
+    <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />
+  </Folder>
+  <Project Path="AutoSalon.Web/AutoSalon.Web.csproj" />
+  <Project Path="Domain/Domain.csproj" />
+</Solution>
