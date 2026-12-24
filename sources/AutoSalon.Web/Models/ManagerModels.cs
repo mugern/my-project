@@ -5,11 +5,11 @@ namespace AutoSalon.Web.Models;
 
 public sealed class ManagerLoginModel
 {
-    [Required]
+    [Required(ErrorMessage = "Введите логин.")]
     [Display(Name = "Логин")]
     public string Username { get; set; } = string.Empty;
 
-    [Required]
+    [Required(ErrorMessage = "Введите пароль.")]
     [DataType(DataType.Password)]
     [Display(Name = "Пароль")]
     public string Password { get; set; } = string.Empty;

@@ -61,7 +61,7 @@ public sealed class CustomerReview
         this.photos.Remove(photo);
     }
 
-    /// <summary>Удаляет содержимое, сохраняя только отметку об использовании устройства.</summary>
+    /// <summary>Удаляет содержимое, освобождая возможность оставить новый отзыв.</summary>
     public void Delete(long now)
     {
         if (this.DeletedAt is not null) return;

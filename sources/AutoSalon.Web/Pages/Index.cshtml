@@ -18,25 +18,28 @@
 <section class="catalog-section" id="catalog">
     <div class="section-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> НАША КОЛЛЕКЦИЯ</span><h1>Автомобили <span class="muted">в наличии</span></h1></div><div class="collection-count"><strong>@Model.TotalCount.ToString("00")</strong><span>НАЙДЕНО<br />АВТО</span></div></div>
     @if (TempData["Notice"] is string notice) { <div class="notice">@notice</div> }
-    <form method="get" asp-page="/Index" asp-fragment="catalog" class="filter-panel catalog-filters">
+    <form method="get" asp-page="/Index" asp-fragment="catalog" class="catalog-tools">
         <label class="filter-search"><span>ПОИСК</span><input name="Search" value="@Model.Search" placeholder="Марка или модель" maxlength="120" /></label>
         <label><span>ЦЕНА ОТ, ₽</span><input name="PriceFrom" type="number" min="0" max="1000000000" value="@Model.PriceFrom" placeholder="Любая" /></label>
         <label><span>ЦЕНА ДО, ₽</span><input name="PriceTo" type="number" min="0" max="1000000000" value="@Model.PriceTo" placeholder="Без ограничений" /></label>
-        <label><span>ГОД ОТ</span><input name="YearFrom" type="number" min="1886" max="@DateTime.UtcNow.Year" value="@Model.YearFrom" placeholder="Любой" /></label>
-        <label><span>СИЛОВАЯ УСТАНОВКА</span><select asp-for="Powertrain" asp-items="VehicleSpecificationLabels.Powertrains"><option value="">Любая</option></select></label>
-        <label><span>ПРИВОД</span><select asp-for="Drive" asp-items="VehicleSpecificationLabels.Drives"><option value="">Любой</option></select></label>
-        <label><span>КОРОБКА ПЕРЕДАЧ</span><select asp-for="Transmission" asp-items="VehicleSpecificationLabels.Transmissions"><option value="">Любая</option></select></label>
-        <label><span>ОБЪЁМ ОТ, СМ³</span><input asp-for="DisplacementFrom" type="number" min="50" max="30000" placeholder="Любой" /></label>
-        <label><span>ОБЪЁМ ДО, СМ³</span><input asp-for="DisplacementTo" type="number" min="50" max="30000" placeholder="Без ограничений" /></label>
-        <label><span>МОЩНОСТЬ ОТ, Л. С.</span><input asp-for="HorsepowerFrom" type="number" min="1" max="10000" placeholder="Любая" /></label>
-        <label><span>МОЩНОСТЬ ДО, Л. С.</span><input asp-for="HorsepowerTo" type="number" min="1" max="10000" placeholder="Без ограничений" /></label>
         <label><span>СОРТИРОВКА</span><select asp-for="Sort">
             <option value="newest">Сначала новые</option><option value="price-up">Сначала дешевле</option><option value="price-down">Сначала дороже</option>
             <option value="volume-up">Объём по возрастанию</option><option value="volume-down">Объём по убыванию</option>
             <option value="power-up">Мощность по возрастанию</option><option value="power-down">Мощность по убыванию</option>
             <option value="powertrain">По силовой установке</option><option value="drive">По приводу</option><option value="transmission">По коробке передач</option>
         </select></label>
-        <button class="filter-submit" type="submit">Применить фильтры <span aria-hidden="true">↗</span></button>
+        <button type="button" class="filter-toggle" hidden aria-controls="car-options" aria-expanded="@Model.HasExtraFilters.ToString().ToLowerInvariant()">Ещё фильтры <span aria-hidden="true">⌄</span></button>
+        <button type="submit" class="catalog-search">Найти <span aria-hidden="true">↗</span></button>
+        <div class="filter-options" id="car-options">
+            <label><span>ГОД ОТ</span><input name="YearFrom" type="number" min="1886" max="@DateTime.UtcNow.Year" value="@Model.YearFrom" placeholder="Любой" /></label>
+            <label><span>СИЛОВАЯ УСТАНОВКА</span><select asp-for="Powertrain" asp-items="VehicleSpecificationLabels.Powertrains"><option value="">Любая</option></select></label>
+            <label><span>ПРИВОД</span><select asp-for="Drive" asp-items="VehicleSpecificationLabels.Drives"><option value="">Любой</option></select></label>
+            <label><span>КОРОБКА ПЕРЕДАЧ</span><select asp-for="Transmission" asp-items="VehicleSpecificationLabels.Transmissions"><option value="">Любая</option></select></label>
+            <label><span>ОБЪЁМ ОТ, СМ³</span><input asp-for="DisplacementFrom" type="number" min="50" max="30000" placeholder="Любой" /></label>
+            <label><span>ОБЪЁМ ДО, СМ³</span><input asp-for="DisplacementTo" type="number" min="50" max="30000" placeholder="Без ограничений" /></label>
+            <label><span>МОЩНОСТЬ ОТ, Л. С.</span><input asp-for="HorsepowerFrom" type="number" min="1" max="10000" placeholder="Любая" /></label>
+            <label><span>МОЩНОСТЬ ДО, Л. С.</span><input asp-for="HorsepowerTo" type="number" min="1" max="10000" placeholder="Без ограничений" /></label>
+        </div>
     </form>
     @if (Model.HasFilters)
     {
@@ -52,7 +55,16 @@
     }
 </section>
 <section class="manifesto" id="about"><div class="manifesto-mark">A</div><div><span class="eyebrow">AVENUE — ЭТО ВНИМАНИЕ К ДЕТАЛЯМ</span><h2>Найти машину.<br /><em>Почувствовать своё.</em></h2></div><p>Мы выбираем автомобили так, как выбирали бы для себя: с вниманием к состоянию, истории и ощущениям за рулём. Каждый экземпляр проходит проверку и получает честное описание.</p><a class="manifesto-arrow" href="#catalog" aria-label="Перейти к каталогу">↗</a></section>
-
-
+<section id="location" class="showroom">
+    <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> АВТОГАЛЕРЕЯ AVENUE</span>
+        <h2>Как нас найти</h2>
+        <p>Москва, 1-й Красногвардейский проезд, 21</p>
+        <p>Ежедневно с 10:00 до 21:00</p>
+        <a class="button button-dark" href="https://yandex.ru/maps/?rtext=~55.75016%2C37.53419&amp;rtt=auto" target="_blank" rel="noopener noreferrer">Построить маршрут <span>↗</span></a>
+    </div>
+    <iframe title="Адрес AVENUE на Яндекс Картах" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://yandex.ru/map-widget/v1/?ll=37.53419%2C55.75016&amp;z=16&amp;pt=37.53419%2C55.75016%2Cpm2blm" allowfullscreen></iframe>
+</section>
 
 <partial name="/Views/Shared/_Reviews.cshtml" model="Model.Reviews" />

@@ -1,0 +1,27 @@
+@model StaffInput
+@{
+    bool edit = ViewContext.RouteData.Values["id"] is not null;
+    ViewData["Title"] = edit ? "Изменить менеджера" : "Новый менеджер";
+}
+<section class="manager-login-page">
+    <div class="login-card team-editor">
+        <a class="back-link" href="/admin/">← Команда и продажи</a>
+        <h1>@ViewData["Title"]</h1>
+        <p>Сотрудник получит доступ к автомобилям, заявкам и продажам.</p>
+        <form method="post" action="@Context.Request.Path">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <label asp-for="Login">Логин</label>
+            <input asp-for="Login" autocomplete="off" maxlength="64" required />
+            <span asp-validation-for="Login" class="field-error"></span>
+            <label asp-for="Password">@(edit ? "Новый пароль" : "Пароль")</label>
+            <input asp-for="Password" type="password" autocomplete="new-password" required="@(!edit)" maxlength="128" />
+            <span asp-validation-for="Password" class="field-error"></span>
+            <small>@(edit ? "Оставьте оба поля пустыми, чтобы сохранить пароль. " : "")От 12 символов, заглавная и строчная латинские буквы, цифра и специальный символ.</small>
+            <label asp-for="Confirmation">Повторите пароль</label>
+            <input asp-for="Confirmation" type="password" autocomplete="new-password" required="@(!edit)" maxlength="128" />
+            <span asp-validation-for="Confirmation" class="field-error"></span>
+            <button type="submit" class="button button-dark button-wide">@(edit ? "Сохранить изменения" : "Создать менеджера") <span>↗</span></button>
+        </form>
+    </div>
+</section>

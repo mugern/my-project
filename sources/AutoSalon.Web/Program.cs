@@ -1,6 +1,7 @@
 
 using Microsoft.AspNetCore.HttpOverrides;
 using Application.Abstractions;
+using Application.Management;
 using Application.Persistence;
 using Application.Requests;
 using Application.Sales;
@@ -33,6 +34,8 @@ public partial class Program
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
         builder.Services.AddScoped<IPurchaseRequestTransitionService, PurchaseRequestTransitionService>();
+        builder.Services.AddScoped<ITeamService, TeamService>();
+        builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
         builder.Services.AddScoped<IPurchaseRequestRepository, PurchaseRequestRepository>();
         builder.Services.AddScoped<ISaleRepository, SaleRepository>();
@@ -108,7 +111,7 @@ public partial class Program
                 };
                 options.Events.OnRedirectToAccessDenied = context =>
                 {
-                    if (context.Request.Path.StartsWithSegments("/api"))
+                    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/admin"))
                     {
                         context.Response.StatusCode = StatusCodes.Status403Forbidden;
                         return Task.CompletedTask;
@@ -199,17 +202,29 @@ public partial class Program
         }
 
         var user = await users.FindByNameAsync(username);
-        if (user is not null && !environment.IsDevelopment()) return;
+        if (user is not null && !await users.IsInRoleAsync(user, "Manager"))
+            throw new InvalidOperationException("Основной логин занят учётной записью без прав менеджера.");
         if (user is null)
         {
             user = new IdentityUser { UserName = username, EmailConfirmed = true };
             var createResult = await users.CreateAsync(user, password);
             if (!createResult.Succeeded) throw new InvalidOperationException(string.Join("; ", createResult.Errors.Select(error => error.Description)));
         }
+        if (!await roles.RoleExistsAsync("ChiefManager"))
+        {
+            var created = await roles.CreateAsync(new IdentityRole("ChiefManager"));
+            if (!created.Succeeded) throw new InvalidOperationException("Не удалось создать роль главного менеджера.");
+        }
         if (!await users.IsInRoleAsync(user, "Manager"))
         {
             var roleResult = await users.AddToRoleAsync(user, "Manager");
             if (!roleResult.Succeeded) throw new InvalidOperationException(string.Join("; ", roleResult.Errors.Select(error => error.Description)));
+        }
+        var chiefs = await users.GetUsersInRoleAsync("ChiefManager");
+        if (chiefs.Count == 0)
+        {
+            var assigned = await users.AddToRoleAsync(user, "ChiefManager");
+            if (!assigned.Succeeded) throw new InvalidOperationException("Не удалось назначить главного менеджера.");
         }
     }
 }

@@ -68,7 +68,9 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("DeviceHash")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Reviews_ActiveDevice")
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("RecoveryHash")
                         .IsUnique();

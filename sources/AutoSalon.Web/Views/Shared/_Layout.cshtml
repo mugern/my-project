@@ -17,13 +17,14 @@
     {
         <link rel="stylesheet" href="~/css/catalog-navigation.css" asp-append-version="true" />
     }
+    <link rel="stylesheet" href="~/css/avenue.css" asp-append-version="true" />
     <script src="~/js/theme.js" asp-append-version="true"></script>
     <noscript><style>.theme-switcher { display: none !important; }</style></noscript>
 </head>
 <body>
     <header class="topbar">
         <a class="brand" asp-page="/Index" aria-label="AVENUE — главная"><span class="brand-mark">A</span><span>AVENUE<span class="brand-sub">AUTO GALLERY</span></span></a>
-        <nav id="navigation" class="main-nav"><a href="/#catalog">Автомобили</a><a href="/#about">О галерее</a><a href="/#contacts">Контакты</a></nav>
+        <nav id="navigation" class="main-nav"><a href="/#catalog">Автомобили</a><a href="/#about">О галерее</a><a href="/#location">Контакты</a></nav>
         <div class="top-actions"><span class="availability"><i></i> Работаем сегодня</span><a class="phone" href="tel:+74951234567">+7 495 123-45-67</a><label class="theme-switcher">
             <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
             <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
@@ -32,7 +33,7 @@
                 <option value="light">Светлая</option>
                 <option value="dark">Тёмная</option>
             </select>
-        </label><a class="manager-link" href="/manager" aria-label="Кабинет менеджера">↗</a></div>
+        </label></div>
         <button class="menu-toggle" aria-label="Открыть меню" type="button" aria-expanded="false" aria-controls="navigation">☰</button>
     </header>
     <main>@RenderBody()</main>
@@ -47,6 +48,7 @@
         <div class="copyright">© @DateTime.UtcNow.Year AVENUE AUTO GALLERY <span>Учебный проект</span></div>
     </footer>
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/uploads.js" asp-append-version="true" defer></script>
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     <script src="~/js/motion.js" asp-append-version="true" defer></script>
 </body>
