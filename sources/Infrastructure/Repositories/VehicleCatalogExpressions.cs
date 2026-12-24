@@ -1,21 +1,9 @@
 using Domain;
 
-namespace AutoSalon.Web.Services;
+namespace Infrastructure.Repositories;
 
-public static class VehicleCatalogQuery
+internal static class VehicleCatalogExpressions
 {
-    public static bool ValidSpecifications(PowertrainType? powertrain, DrivetrainType? drive,
-        TransmissionType? transmission, int? displacementFrom, int? displacementTo,
-        int? horsepowerFrom = null, int? horsepowerTo = null) =>
-        (powertrain is null || Enum.IsDefined(powertrain.Value)) &&
-        (drive is null || Enum.IsDefined(drive.Value)) &&
-        (transmission is null || Enum.IsDefined(transmission.Value)) &&
-        displacementFrom is not (< 50 or > 30000) && displacementTo is not (< 50 or > 30000) &&
-        !(displacementFrom > displacementTo) &&
-        horsepowerFrom is not (< 1 or > VehicleSpecifications.MaximumHorsepower) &&
-        horsepowerTo is not (< 1 or > VehicleSpecifications.MaximumHorsepower) &&
-        !(horsepowerFrom > horsepowerTo);
-
     public static IQueryable<Vehicle> FilterSpecifications(IQueryable<Vehicle> query,
         PowertrainType? powertrain, DrivetrainType? drive, TransmissionType? transmission,
         int? displacementFrom, int? displacementTo, int? horsepowerFrom = null, int? horsepowerTo = null)
