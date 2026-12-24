@@ -16,7 +16,7 @@ internal sealed class CustomerReviewConfiguration : IEntityTypeConfiguration<Cus
         });
         entity.HasKey(review => review.Id);
         entity.Property(review => review.DeviceHash).HasMaxLength(64).IsRequired();
-        entity.HasIndex(review => review.DeviceHash).IsUnique();
+        entity.HasIndex(review => review.DeviceHash).IsUnique().HasDatabaseName("IX_Reviews_ActiveDevice").HasFilter("\"DeletedAt\" IS NULL");
         entity.Property(review => review.RecoveryHash).HasMaxLength(64);
         entity.HasIndex(review => review.RecoveryHash).IsUnique();
         entity.HasIndex(review => review.CreatedAt);

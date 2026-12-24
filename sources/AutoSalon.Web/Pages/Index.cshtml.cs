@@ -27,9 +27,10 @@ public sealed class IndexModel(IVehicleRepository vehicles, VehiclePhotoStorage 
     public ReviewSection Reviews { get; private set; } = ReviewSection.Empty;
     public IReadOnlyDictionary<int, string> PrimaryPhotoUrls { get; private set; } = new Dictionary<int, string>();
     public CatalogFilter Filter => new() { Search = Search, PriceFrom = PriceFrom, PriceTo = PriceTo, YearFrom = YearFrom, Sort = Sort ?? "newest" };
-    public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || PriceFrom.HasValue || PriceTo.HasValue || YearFrom.HasValue ||
+    public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || PriceFrom.HasValue || PriceTo.HasValue || HasExtraFilters || Sort != "newest";
+    public bool HasExtraFilters => YearFrom.HasValue ||
         Powertrain.HasValue || Drive.HasValue || Transmission.HasValue || DisplacementFrom.HasValue || DisplacementTo.HasValue ||
-        HorsepowerFrom.HasValue || HorsepowerTo.HasValue || Sort != "newest";
+        HorsepowerFrom.HasValue || HorsepowerTo.HasValue;
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ public sealed class IndexModel(IVehicleRepository vehicles, VehiclePhotoStorage 
             DisplacementTo: DisplacementTo, HorsepowerFrom: HorsepowerFrom, HorsepowerTo: HorsepowerTo, Sort: Sort);
         if (!ModelState.IsValid || !VehicleCatalogRules.IsValid(filter))
         {
-            TempData["Notice"] = "Проверьте технические характеристики и диапазоны объёма и мощности.";
+            TempData["Notice"] = "Проверьте диапазон цен, год выпуска и технические характеристики.";
             return;
         }
         Vehicles = await vehicles.SearchAsync(filter, cancellationToken);

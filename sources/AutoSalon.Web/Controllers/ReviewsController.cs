@@ -19,7 +19,7 @@ public sealed class ReviewsController(IReviewRepository reviews, IReviewPhotoRep
         var hash = device.GetHash(this.HttpContext);
         if (hash is null) return this.Failure("Обновите страницу и разрешите cookie для управления отзывом.", 403);
         if (await reviews.HasDeviceAsync(hash, cancellationToken))
-            return this.Failure("С этого устройства уже оставляли отзыв.", 409);
+            return this.Failure("У вас уже есть активный отзыв. Его можно изменить или удалить.", 409);
         if (!this.ModelState.IsValid) return this.ValidationFailure();
         try
         {
@@ -37,7 +37,7 @@ public sealed class ReviewsController(IReviewRepository reviews, IReviewPhotoRep
         catch (PersistenceException)
         {
             if (await reviews.HasDeviceAsync(hash, cancellationToken))
-                return this.Failure("С этого устройства уже оставляли отзыв.", 409);
+                return this.Failure("У вас уже есть активный отзыв. Его можно изменить или удалить.", 409);
             throw;
         }
     }

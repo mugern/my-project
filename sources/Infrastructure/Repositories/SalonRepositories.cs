@@ -39,7 +39,7 @@ public sealed class SaleRepository(AutoSalonDbContext context) : Repository<Sale
 public sealed class ReviewRepository(AutoSalonDbContext context) : Repository<CustomerReview>(context), IReviewRepository
 {
     public Task<bool> HasDeviceAsync(string deviceHash, CancellationToken cancellationToken) =>
-        this.Entities.AnyAsync(review => review.DeviceHash == deviceHash, cancellationToken);
+        this.Entities.AnyAsync(review => review.DeviceHash == deviceHash && review.DeletedAt == null, cancellationToken);
 
     public Task<CustomerReview?> GetOwnedAsync(int id, string deviceHash, CancellationToken cancellationToken) =>
         this.Entities.Include(review => review.Photos)
@@ -54,7 +54,10 @@ public sealed class ReviewRepository(AutoSalonDbContext context) : Repository<Cu
         const int pageSize = 10;
         var hasSubmitted = await this.HasDeviceAsync(deviceHash, cancellationToken);
         var query = this.Entities.AsNoTracking().Where(review => review.DeletedAt == null);
-        var count = await query.CountAsync(cancellationToken);
+        var ratings = await query.GroupBy(review => review.Rating!.Value)
+            .Select(group => new { Stars = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Stars, row => row.Count, cancellationToken);
+        var count = ratings.Values.Sum();
         var pageCount = Math.Max(1, (count + pageSize - 1) / pageSize);
         page = Math.Clamp(page, 1, pageCount);
         var rows = await query.OrderByDescending(review => review.DeviceHash == deviceHash)
@@ -69,7 +72,7 @@ public sealed class ReviewRepository(AutoSalonDbContext context) : Repository<Cu
         var items = rows.Select(row => new ReviewSummary(row.Id, row.Name!, row.Rating!.Value, row.Text!,
             row.CreatedAt, row.UpdatedAt, row.Version, row.IsOwn,
             photos.Where(photo => photo.ReviewId == row.Id).Select(photo => photo.Id).ToArray())).ToArray();
-        return new ReviewPage(items, page, pageCount, hasSubmitted);
+        return new ReviewPage(items, page, pageCount, hasSubmitted, ratings);
     }
 }
 

@@ -16,7 +16,7 @@ public sealed class WebsiteAcceptanceTests
     private AcceptanceFactory factory = null!;
     private HttpClient client = null!;
 
-    [OneTimeSetUp]
+    [SetUp]
     public void StartWebsite()
     {
         this.factory = new AcceptanceFactory();
@@ -29,7 +29,7 @@ public sealed class WebsiteAcceptanceTests
         db.SaveChanges();
     }
 
-    [OneTimeTearDown]
+    [TearDown]
     public void StopWebsite()
     {
         this.client.Dispose();
@@ -93,18 +93,75 @@ public sealed class WebsiteAcceptanceTests
         return (await response.Content.ReadFromJsonAsync<RequestResponse>())!;
     }
 
-    private async Task SignInAsManager()
+    [Test]
+    public async Task ChiefManagesStaff_AndTotalsIncludeFormerManagers()
     {
-        var page = await this.client.GetStringAsync("/manager/login");
+        using var seller = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.That((await seller.GetAsync("/admin/")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        await this.SignInAsManager();
+        const string password = "Example-Employee-2026!";
+        const string create = "/admin/new";
+        Assert.That((await this.client.PostAsync(create, null)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        await SendForm(create, create, new() { ["Login"] = "seller", ["Password"] = password, ["Confirmation"] = password });
+        var dashboard = await this.client.GetStringAsync("/admin/");
+        var editUrl = Regex.Match(dashboard, @"/admin/[\w-]+/edit").Value;
+        Assert.That(editUrl, Is.Not.Empty);
+        await SignInAsManager(seller, "seller", password);
+        Assert.That((await seller.GetAsync("/admin/")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await seller.PostAsync(create, null)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        var first = await this.SubmitRequest(1, "Первый клиент", "+79990000101");
+        var second = await this.SubmitRequest(2, "Второй клиент", "+79990000102");
+        await Sell(this.client, first.RequestId);
+        await Sell(seller, second.RequestId);
+
+        await SendForm(editUrl, editUrl, new() { ["Login"] = "renamed" });
+        Assert.That((await seller.GetAsync("/manager")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        await SignInAsManager(seller, "renamed", password);
+        await SendForm("/admin/", editUrl.Replace("/edit", "/delete"), new());
+        Assert.That((await seller.GetAsync("/manager")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That((await this.client.GetAsync(editUrl)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        var html = WebUtility.HtmlDecode(await this.client.GetStringAsync("/admin/")).Replace('\u00a0', ' ');
+        Assert.That(html, Does.Contain("4 100 000,00").And.Contain("2 050 000,00").And.Contain("Архив"));
+        using var scope = this.factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<Application.Management.ITeamService>();
+        var report = await service.ReportAsync(default);
+        var chief = report.Staff.Single(row => row.IsChief);
+        var former = report.Staff.Single(row => row.Archived);
+        Assert.That(chief.Sales.Revenue, Is.EqualTo(1_800_000m));
+        Assert.That(former.Login, Is.EqualTo("renamed"));
+        Assert.That(former.Sales.Revenue, Is.EqualTo(2_300_000m));
+        Assert.That(report.Total.Count, Is.EqualTo(2));
+        Assert.That(await service.RemoveAsync(chief.Id, default), Is.Not.Null);
+
+        static async Task Sell(HttpClient http, int id)
+        {
+            Assert.That((await http.PostAsync($"/api/manager/requests/{id}/confirm", null)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await http.PostAsync($"/api/manager/requests/{id}/sell", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        }
+
+        async Task SendForm(string page, string path, Dictionary<string, string> fields)
+        {
+            var formPage = await this.client.GetStringAsync(page);
+            fields["__RequestVerificationToken"] = Regex.Match(formPage, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            using var form = new FormUrlEncodedContent(fields);
+            var result = await this.client.PostAsync(path, form);
+            Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.Redirect), path);
+        }
+    }
+
+    private async Task SignInAsManager(HttpClient? http = null, string username = "acceptance-manager", string password = "Acceptance-Only-2026!")
+    {
+        http ??= this.client;
+        var page = await http.GetStringAsync("/manager/login");
         var match = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.That(match.Success, Is.True, "Login form must provide an anti-forgery token.");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["Username"] = "acceptance-manager",
-            ["Password"] = "Acceptance-Only-2026!",
+            ["Username"] = username,
+            ["Password"] = password,
             ["__RequestVerificationToken"] = match.Groups[1].Value
         });
-        var response = await this.client.PostAsync("/manager/login", form);
+        var response = await http.PostAsync("/manager/login", form);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
     }
 

@@ -1,0 +1,45 @@
+@model Application.Management.TeamReport
+@{
+    ViewData["Title"] = "Команда и продажи";
+    string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) + " ₽";
+}
+<section class="team">
+    <a href="/manager" class="back-link">← Кабинет менеджера</a>
+    <div class="team-title">
+        <div><span class="eyebrow">Главный менеджер · За всё время</span><h1>Команда и продажи</h1></div>
+        <a href="/admin/new" class="button button-dark">Добавить менеджера <span>＋</span></a>
+    </div>
+    @if (TempData["TeamNotice"] is string message) { <div class="notice" role="status">@message</div> }
+    <dl class="team-kpis">
+        <div><dt>Продано автомобилей</dt><dd>@Model.Total.Count</dd></div>
+        <div><dt>Выручка салона</dt><dd>@Money(Model.Total.Revenue)</dd></div>
+        <div><dt>Средний чек</dt><dd>@(Model.Total.Count == 0 ? "—" : Money(Model.Total.Average))</dd></div>
+    </dl>
+    <h2>Продажи по сотрудникам</h2>
+    <p>Учитываются оформленные продажи по зафиксированной цене. Брони в итоги не входят.</p>
+    <div class="team-list">
+    @foreach (var row in Model.Staff)
+    {
+        <article class="team-row">
+            <div><h3>@row.Login</h3><small>@(row.IsChief ? "Главный менеджер" : row.Archived ? "Архив · доступ закрыт" : "Менеджер")</small></div>
+            <div><small>Продажи</small><strong>@row.Sales.Count</strong></div>
+            <div><small>Выручка</small><strong>@Money(row.Sales.Revenue)</strong></div>
+            <div><small>Средний чек</small><strong>@(row.Sales.Count == 0 ? "—" : Money(row.Sales.Average))</strong></div>
+            @if (!row.IsChief && !row.Archived)
+            {
+                <div class="team-controls">
+                    <a href="/admin/@row.Id/edit">Изменить</a>
+                    <details>
+                        <summary>Удалить</summary>
+                        <form method="post" action="/admin/@row.Id/delete">
+                            @Html.AntiForgeryToken()
+                            <p>Закрыть доступ для @row.Login? Продажи сохранятся.</p>
+                            <button class="review-delete" type="submit">Подтвердить удаление</button>
+                        </form>
+                    </details>
+                </div>
+            }
+        </article>
+    }
+    </div>
+</section>

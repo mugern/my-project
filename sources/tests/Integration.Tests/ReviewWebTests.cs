@@ -16,6 +16,26 @@ public sealed class ReviewWebTests
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII=");
 
     [Test]
+    public async Task StatisticsCoverAllPagesAndExcludeDeletedReviews()
+    {
+        using var factory = new ReviewFactory();
+        using var client = factory.CreateClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutoSalonDbContext>();
+        for (int i = 1; i <= 12; i++)
+        {
+            var review = new Domain.CustomerReview(i.ToString("x64"), (i + 12).ToString("x64"), null,
+                i <= 10 ? 5 : 1, "Проверка", 100 + i);
+            if (i == 12) review.Delete(200);
+            db.Reviews.Add(review);
+        }
+        await db.SaveChangesAsync();
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/?reviewPage=2"));
+        Assert.That(html, Does.Contain("<strong>4,6</strong>").And.Contain("Всего отзывов <b>11</b>"));
+        Assert.That(html, Does.Contain("max=\"11\" value=\"10\"").And.Contain("max=\"11\" value=\"1\""));
+    }
+
+    [Test]
     public async Task ReviewFormsIncludeUploadProgress()
     {
         using var factory = new ReviewFactory();
@@ -78,11 +98,13 @@ public sealed class ReviewWebTests
         using var deletion = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token });
         Assert.That((await Post(owner, $"/reviews/{reviewId}/delete", deletion)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         using var afterDelete = Form(token, 5, "Ещё раз");
-        Assert.That((await Post(owner, "/reviews", afterDelete)).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        Assert.That((await Post(owner, "/reviews", afterDelete)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        using var repeated = Form(token, 2, "Повтор");
+        Assert.That((await Post(owner, "/reviews", repeated)).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AutoSalonDbContext>();
-            var review = await db.Reviews.AsNoTracking().SingleAsync();
+            var review = await db.Reviews.AsNoTracking().SingleAsync(item => item.DeletedAt != null);
             Assert.That(review.Text, Is.Null);
             Assert.That(review.Name, Is.Null);
             Assert.That(await db.ReviewPhotos.CountAsync(), Is.Zero);
@@ -135,6 +157,8 @@ public sealed class ReviewWebTests
         var db = scope.ServiceProvider.GetRequiredService<AutoSalonDbContext>();
         var review = await db.Reviews.AsNoTracking().SingleAsync();
         Assert.That(review.RecoveryHash, Is.Null);
+        using var again = Form(token, 4, "После удаления по коду");
+        Assert.That((await Post(owner, "/reviews", again)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await db.ReviewPhotos.CountAsync(), Is.Zero);
     }
 

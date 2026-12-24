@@ -8,9 +8,6 @@
         const sweep = document.createElement("span");
         sweep.className = "hero-light-sweep";
         sweep.setAttribute("aria-hidden", "true");
-        // Reuse the scanner geometry so the outline follows the same crop on mobile.
-        const trace = hero.querySelector(".avenue-scan-trace");
-        if (trace) sweep.append(trace.cloneNode(true));
         hero.append(sweep);
     }
 

@@ -10,12 +10,27 @@
             <code>@code</code>
         </div>
     }
+    <div class="rating-summary" aria-label="Статистика отзывов">
+        <div class="rating-score">
+            <strong>@(Model.Total == 0 ? "—" : Model.Average.ToString("F1", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")))</strong>
+            <div><span>из 5</span><div>Всего отзывов <b>@Model.Total</b></div></div>
+        </div>
+        <div class="rating-bars">
+            @for (int stars = 5; stars > 0; stars--)
+            {
+                int count = Model.Ratings.GetValueOrDefault(stars);
+                <div><span>@stars <i aria-hidden="true">★</i></span>
+                    <meter min="0" max="@Math.Max(1, Model.Total)" value="@count" aria-label="Оценка @stars из 5"></meter>
+                    <b>@count</b></div>
+            }
+        </div>
+    </div>
     <div class="reviews-layout">
         <div class="review-compose">
             @if (!Model.HasSubmitted)
             {
                 <h3>Оставить отзыв</h3>
-                <p class="review-hint">Один отзыв с устройства. Редактирование доступно в течение 7 дней, удаление доступно всегда.</p>
+                <p class="review-hint">Один активный отзыв с устройства. Редактируйте его в течение 7 дней. После удаления можно написать новый.</p>
                 <form asp-controller="Reviews" asp-action="Create" method="post" enctype="multipart/form-data" class="review-form" data-review-form>
                     <partial name="_ReviewFields" model="new ReviewFormFields(null)" />
                     <div class="review-error" role="alert" data-review-error hidden></div>
@@ -25,7 +40,7 @@
             else
             {
                 <h3>Ваш отзыв</h3>
-                <p class="review-hint">С этого браузера уже оставляли отзыв. Управление доступно в карточке опубликованного отзыва.</p>
+                <p class="review-hint">Управляйте отзывом в его карточке. После удаления можно написать новый.</p>
             }
             <details class="review-recovery">
                 <summary>Удалить отзыв по коду</summary>

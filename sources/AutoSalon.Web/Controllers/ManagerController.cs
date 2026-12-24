@@ -29,11 +29,7 @@ public sealed class ManagerController(
     [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(ManagerLoginModel model, string? returnUrl = null)
     {
-        if (!ModelState.IsValid)
-        {
-            ModelState.AddModelError(string.Empty, "Проверьте логин и пароль.");
-            return View(model);
-        }
+        if (!ModelState.IsValid) return View(model);
 
         var result = await signInManager.PasswordSignInAsync(model.Username, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (!result.Succeeded)

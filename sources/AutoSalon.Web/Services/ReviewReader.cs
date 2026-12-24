@@ -14,6 +14,6 @@ public sealed class ReviewReader(IReviewRepository reviews, TimeProvider clock)
             row.CreatedAt, row.UpdatedAt, row.Version, row.IsOwn,
             row.IsOwn && now >= row.CreatedAt && now - row.CreatedAt < CustomerReview.EditPeriodSeconds,
             row.PhotoIds)).ToArray();
-        return new ReviewSection(items, result.Page, result.PageCount, result.HasSubmitted);
+        return new ReviewSection(items, result.Page, result.PageCount, result.HasSubmitted, result.Ratings);
     }
 }

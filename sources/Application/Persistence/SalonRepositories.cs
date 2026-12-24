@@ -31,7 +31,7 @@ public sealed record ReviewSummary(int Id, string Name, int Rating, string Text,
     long? UpdatedAt, int Version, bool IsOwn, IReadOnlyList<int> PhotoIds);
 
 /// <summary>Страница отзывов и признак использования устройства.</summary>
-public sealed record ReviewPage(IReadOnlyList<ReviewSummary> Items, int Page, int PageCount, bool HasSubmitted);
+public sealed record ReviewPage(IReadOnlyList<ReviewSummary> Items, int Page, int PageCount, bool HasSubmitted, IReadOnlyDictionary<int, int> Ratings);
 
 /// <summary>Доступ к отзывам и их фотографиям.</summary>
 public interface IReviewRepository : IRepository<CustomerReview>
