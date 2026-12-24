@@ -1,14 +1,13 @@
 using Domain;
-using Infrastructure;
+using Application.Catalog;
+using Application.Persistence;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using AutoSalon.Web.Services;
 
 namespace AutoSalon.Web.Controllers;
 
 [ApiController]
 [Route("api/vehicles")]
-public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBase
+public sealed class VehiclesApiController(IVehicleRepository vehicles) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<VehicleDto>>> GetVehicles(
@@ -25,28 +24,19 @@ public sealed class VehiclesApiController(AutoSalonDbContext db) : ControllerBas
         [FromQuery] int? horsepowerTo,
         CancellationToken cancellationToken)
     {
-        if (!VehicleCatalogQuery.ValidSpecifications(powertrain, drive, transmission, displacementFrom, displacementTo, horsepowerFrom, horsepowerTo) ||
-            priceFrom is < 0 or > 1_000_000_000 || priceTo is < 0 or > 1_000_000_000 || priceFrom > priceTo)
+        var filter = new VehicleCatalogFilter(Brand: brand, PriceFrom: priceFrom, PriceTo: priceTo,
+            Powertrain: powertrain, Drive: drive, Transmission: transmission, DisplacementFrom: displacementFrom,
+            DisplacementTo: displacementTo, HorsepowerFrom: horsepowerFrom, HorsepowerTo: horsepowerTo, Sort: sort ?? "brand");
+        if (!VehicleCatalogRules.IsValid(filter))
             return BadRequest(new { message = "Проверьте параметры фильтра." });
-        var query = db.Vehicles.AsNoTracking().Where(vehicle => vehicle.Status == VehicleStatus.Available);
-        if (!string.IsNullOrWhiteSpace(brand))
-        {
-            var value = brand.Trim();
-            query = query.Where(vehicle => vehicle.Brand.Contains(value));
-        }
-        if (priceFrom is > 0) query = query.Where(vehicle => vehicle.PriceKopecks >= priceFrom * 100);
-        if (priceTo is > 0) query = query.Where(vehicle => vehicle.PriceKopecks <= priceTo * 100);
-        query = VehicleCatalogQuery.FilterSpecifications(query, powertrain, drive, transmission, displacementFrom, displacementTo, horsepowerFrom, horsepowerTo);
-        query = VehicleCatalogQuery.Sort(query, sort ?? "brand");
-
-        var vehicles = await query.Select(vehicle => VehicleDto.From(vehicle)).ToListAsync(cancellationToken);
-        return Ok(vehicles);
+        var items = await vehicles.SearchAsync(filter, cancellationToken);
+        return Ok(items.Select(VehicleDto.From).ToArray());
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VehicleDto>> GetVehicle(int id, CancellationToken cancellationToken)
     {
-        var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var vehicle = await vehicles.GetReadOnlyAsync(id, cancellationToken);
         return vehicle is null ? NotFound() : Ok(VehicleDto.From(vehicle));
     }
 }

@@ -1,18 +1,24 @@
-using AutoSalon.Web.Models;
-using System.ComponentModel.DataAnnotations;
+using Application.Persistence;
+using Application.Requests;
 using Application.Sales;
+using AutoSalon.Web.Models;
 using Domain;
-using Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace AutoSalon.Web.Controllers;
 
 [ApiController]
 [Authorize(Roles = "Manager")]
 [Route("api/manager")]
-public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCompletionService saleCompletion) : ControllerBase
+public sealed class ManagerApiController(
+    IVehicleRepository vehicles,
+    IPurchaseRequestRepository requests,
+    ISaleRepository sales,
+    IUnitOfWork unitOfWork,
+    IPurchaseRequestTransitionService transitions,
+    IPurchaseSaleCompletionService saleCompletion) : ControllerBase
 {
     [HttpPost("requests/{id:int}/sell")]
     public async Task<ActionResult<ManagerSaleDto>> SellRequest(int id, CancellationToken cancellationToken)
@@ -32,95 +38,58 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
     [HttpGet("sales/{id:int}")]
     public async Task<ActionResult<ManagerSaleDto>> GetSale(int id, CancellationToken cancellationToken)
     {
-        var sale = await db.Sales.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        return sale is null
-            ? NotFound()
-            : Ok(new ManagerSaleDto(sale.Id, sale.AmountKopecks, 0));
+        var sale = await sales.GetReadOnlyAsync(id, cancellationToken);
+        return sale is null ? NotFound() : Ok(new ManagerSaleDto(sale.Id, sale.AmountKopecks, 0));
     }
 
     [HttpGet("sales")]
     public async Task<ActionResult<IReadOnlyList<ManagerSaleRow>>> GetSales(CancellationToken cancellationToken)
     {
-        var sales = await (from sale in db.Sales.AsNoTracking()
-                           join vehicle in db.Vehicles.AsNoTracking() on sale.VehicleId equals vehicle.Id
-                           join request in db.PurchaseRequests.AsNoTracking() on sale.PurchaseRequestId equals request.Id
-                           select new ManagerSaleRow(sale.Id, vehicle.Brand + " " + vehicle.Model,
-                               request.CustomerName, sale.AmountKopecks, sale.SoldAtUtc))
-            .ToListAsync(cancellationToken);
-        return Ok(sales.OrderByDescending(sale => sale.SoldAtUtc));
+        var items = await sales.ListDetailsAsync(cancellationToken);
+        return Ok(items.Select(sale => new ManagerSaleRow(sale.Id, sale.Vehicle.Brand + " " + sale.Vehicle.Model,
+            sale.PurchaseRequest.CustomerName, sale.AmountKopecks, sale.SoldAtUtc)).ToArray());
     }
 
     [HttpPost("requests/{id:int}/confirm")]
     public async Task<IActionResult> ConfirmRequest(int id, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await db.PurchaseRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (request is null) return NotFound();
-        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == request.VehicleId, cancellationToken);
-        if (vehicle is null) return NotFound();
-
-        try
-        {
-            request.Confirm(vehicle);
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return Ok(new { requestId = request.Id, status = request.Status.ToString(), agreedPriceKopecks = request.AgreedPriceKopecks });
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException)
-        {
-            return Conflict(new { message = "Заявку уже подтвердили или состояние автомобиля изменилось. Обновите список." });
-        }
+        var result = await transitions.ConfirmAsync(id, cancellationToken);
+        if (!result.Found) return NotFound();
+        return result.Succeeded
+            ? Ok(new { requestId = id, status = result.Status.ToString(), agreedPriceKopecks = result.AgreedPriceKopecks })
+            : Conflict(new { message = "Заявку уже подтвердили или состояние автомобиля изменилось. Обновите список." });
     }
 
     [HttpPost("requests/{id:int}/cancel")]
     public async Task<IActionResult> CancelRequest(int id, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await db.PurchaseRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (request is null) return NotFound();
-        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == request.VehicleId, cancellationToken);
-        if (vehicle is null) return NotFound();
-
-        try
-        {
-            request.Cancel(vehicle);
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return Ok(new { requestId = request.Id, status = request.Status.ToString(), vehicleStatus = vehicle.Status.ToString() });
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or DbUpdateException)
-        {
-            return Conflict(new { message = "Заявка уже изменена. Обновите список и повторите попытку." });
-        }
+        var result = await transitions.CancelAsync(id, cancellationToken);
+        if (!result.Found) return NotFound();
+        return result.Succeeded
+            ? Ok(new { requestId = id, status = result.Status.ToString(), vehicleStatus = result.VehicleStatus.ToString() })
+            : Conflict(new { message = "Заявка уже изменена. Обновите список и повторите попытку." });
     }
 
     [HttpGet("vehicles/{id:int}")]
     public async Task<ActionResult<ManagerVehicleDto>> GetVehicle(int id, CancellationToken cancellationToken)
     {
-        var vehicle = await db.Vehicles.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
-        return vehicle is null
-            ? NotFound()
-            : Ok(ManagerVehicleDto.From(vehicle));
+        var vehicle = await vehicles.GetReadOnlyAsync(id, cancellationToken);
+        return vehicle is null ? NotFound() : Ok(ManagerVehicleDto.From(vehicle));
     }
 
     [HttpGet("vehicles")]
     public async Task<ActionResult<IReadOnlyList<ManagerVehicleDto>>> GetVehicles(CancellationToken cancellationToken)
     {
-        var vehicles = await db.Vehicles.AsNoTracking().OrderBy(item => item.Brand).ThenBy(item => item.Model)
-            .Select(item => ManagerVehicleDto.From(item))
-            .ToListAsync(cancellationToken);
-        return Ok(vehicles);
+        var items = await vehicles.ListForManagerAsync(cancellationToken);
+        return Ok(items.Select(ManagerVehicleDto.From).ToArray());
     }
 
     [HttpGet("requests")]
     public async Task<ActionResult<IReadOnlyList<ManagerRequestDto>>> GetRequests(CancellationToken cancellationToken)
     {
-        var requests = await (from request in db.PurchaseRequests.AsNoTracking()
-                              join vehicle in db.Vehicles.AsNoTracking() on request.VehicleId equals vehicle.Id
-                              select new ManagerRequestDto(request.Id, request.VehicleId, vehicle.Brand, vehicle.Model,
-                                  request.CustomerName, request.CustomerPhone, request.CreatedAtUtc, request.Status.ToString()))
-            .ToListAsync(cancellationToken);
-        return Ok(requests.OrderByDescending(request => request.CreatedAtUtc));
+        var items = await requests.ListDetailsAsync(cancellationToken);
+        return Ok(items.Select(request => new ManagerRequestDto(request.Id, request.VehicleId, request.Vehicle.Brand,
+            request.Vehicle.Model, request.CustomerName, request.CustomerPhone, request.CreatedAtUtc, request.Status.ToString())).ToArray());
     }
 
     [HttpPost("vehicles")]
@@ -137,25 +106,16 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
         {
             return BadRequest(new { message = "Проверьте поля автомобиля." });
         }
-
-        db.Vehicles.Add(vehicle);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Автомобиль с таким VIN уже существует." });
-        }
-
-        var response = ManagerVehicleDto.From(vehicle);
-        return Created($"/api/manager/vehicles/{vehicle.Id}", response);
+        await vehicles.AddAsync(vehicle, cancellationToken);
+        try { await unitOfWork.SaveChangesAsync(cancellationToken); }
+        catch (PersistenceException) { return Conflict(new { message = "Не удалось сохранить автомобиль. Проверьте уникальность VIN." }); }
+        return Created($"/api/manager/vehicles/{vehicle.Id}", ManagerVehicleDto.From(vehicle));
     }
 
     [HttpPut("vehicles/{id:int}")]
     public async Task<IActionResult> EditVehicle(int id, [FromBody] EditManagerVehicleInput input, CancellationToken cancellationToken)
     {
-        var vehicle = await db.Vehicles.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var vehicle = await vehicles.GetByIdAsync(id, cancellationToken);
         if (vehicle is null) return NotFound();
         try
         {
@@ -164,18 +124,12 @@ public sealed class ManagerApiController(AutoSalonDbContext db, IPurchaseSaleCom
             vehicle.ChangeSpecifications(specifications);
             if (input.Description is not null) vehicle.ChangeDescription(input.Description);
             if (input.PriceRub.HasValue)
-            {
                 vehicle.ChangePrice(checked((long)Math.Round(input.PriceRub.Value * 100m, MidpointRounding.AwayFromZero)));
-            }
-            await db.SaveChangesAsync(cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException or PersistenceException)
         {
-            return Conflict(new { message = "Проверьте поля и статус автомобиля." });
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Не удалось сохранить автомобиль." });
+            return Conflict(new { message = "Не удалось сохранить автомобиль. Проверьте поля и статус." });
         }
         return NoContent();
     }

@@ -1,10 +1,12 @@
 
 using Microsoft.AspNetCore.HttpOverrides;
 using Application.Abstractions;
+using Application.Persistence;
 using Application.Requests;
 using Application.Sales;
 using Infrastructure;
 using Infrastructure.Requests;
+using Infrastructure.Repositories;
 using Infrastructure.Sales;
 using Domain;
 using AutoSalon.Web.Services;
@@ -30,6 +32,13 @@ public partial class Program
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddScoped<IPurchaseRequestSubmissionService, PurchaseRequestSubmissionService>();
         builder.Services.AddScoped<IPurchaseSaleCompletionService, PurchaseSaleCompletionService>();
+        builder.Services.AddScoped<IPurchaseRequestTransitionService, PurchaseRequestTransitionService>();
+        builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+        builder.Services.AddScoped<IPurchaseRequestRepository, PurchaseRequestRepository>();
+        builder.Services.AddScoped<ISaleRepository, SaleRepository>();
+        builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+        builder.Services.AddScoped<IReviewPhotoRepository, ReviewPhotoRepository>();
+        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<VehiclePhotoStorage>();
         builder.Services.AddSingleton<ReviewDevice>();
         builder.Services.AddScoped<ReviewReader>();
