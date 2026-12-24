@@ -103,3 +103,10 @@ input[type=file]::file-selector-button {color:var(--ink);background:var(--panel-
     .team-row strong {font-size:15px}
     .showroom {gap:28px}
 }
+
+.manager-shell .manager-header {display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.manager-header-actions {display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-inline-start:auto}
+.manager-header-actions form {margin:0}
+@media(max-width:600px) {
+    .manager-header-actions {width:100%;margin-top:4px}
+}
