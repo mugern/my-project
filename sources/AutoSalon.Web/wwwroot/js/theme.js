@@ -18,7 +18,7 @@
         const browserColor = document.querySelector('meta[name="theme-color"]');
         if (browserColor) browserColor.content = effective === "light" ? "#f5f7fc" : "#090a0d";
         const choice = document.getElementById("theme-choice");
-        if (choice) choice.value = preference;
+        if (choice) choice.checked = effective === "dark";
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let active;
@@ -92,9 +92,9 @@
     document.addEventListener("DOMContentLoaded", () => {
         const choice = document.getElementById("theme-choice");
         if (!choice) return;
-        choice.value = preference;
+        choice.checked = currentTheme() === "dark";
         choice.addEventListener("change", () => {
-            preference = valid(choice.value);
+            preference = choice.checked ? "dark" : "light";
             try {
                 if (preference === "system") localStorage.removeItem(key);
                 else localStorage.setItem(key, preference);
